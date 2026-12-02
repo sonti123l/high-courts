@@ -170,6 +170,22 @@ const cgOpen: Step[] = [
     { action: "click", selector: 'form[name="clistform"] button[type="submit"]', navigates: true },
 ];
 
+/* ---------------------------------------------------------- Himachal Pradesh */
+
+/** Pick the date on netbd.php and press GO (the Daily list is selected by default). */
+const hpOpen: Step[] = [
+    { action: "date", selector: 'select[name="m_causedt"]', format: "DD-MM-YYYY", mode: "select" },
+    { action: "click", selector: 'input[value="GO"]', navigates: true },
+];
+
+/** Case / lawyer search: open the search page, type the text, result opens in a new tab. */
+const hpSearch = (kind: "casewise" | "lawwise", input: InputKey): Step[] => [
+    ...hpOpen,
+    { action: "click", selector: `input[onclick*="${kind}"]`, navigates: true },
+    { action: "fill", selector: 'input[name="m_crtno"]', input },
+    { action: "submit", selector: 'input[value="Submit"]', popup: true },
+];
+
 export const selectors: CourtSelectorConfig[] = [
     {
         id: 1,
@@ -520,6 +536,136 @@ export const selectors: CourtSelectorConfig[] = [
                 fields: [],
                 steps: [],
                 result: { links: 'a[href*="/NewCList/"][href$="-{DD}-{MM}-{YYYY}.pdf"]', tables: false },
+            },
+        ],
+    },
+
+    {
+        id: 11,
+        court_name: "allahabad high court",
+        court_cause_list_link: url("ALLAHABAD", "https://www.allahabadhighcourt.in/apps/status_ccms/index.php/causelist"),
+        notes: "Court-wise cause list for the Allahabad seat. Only the next few dates are offered. Every search needs the CAPTCHA typed by a person.",
+        searches: [
+            {
+                kind: "entire",
+                label: "Court-wise Cause List",
+                verified: true,
+                notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
+                fields: [
+                    { input: "bench", label: "Court", default: "Court No-1", placeholder: "e.g. Court No-CJ, Court No-1", required: true },
+                ],
+                steps: [
+                    { action: "date", selector: "#case_date", format: "DD-MM-YYYY", mode: "select" },
+                    // The court list loads after the date is chosen.
+                    { action: "select", selector: "#court_no", input: "bench", by: "label" },
+                    { action: "captcha", image: "#captcha", input: "#captchacode", mode: "manual" },
+                    { action: "submit", selector: "#go_btn", navigates: true },
+                ],
+            },
+        ],
+    },
+
+    {
+        id: 12,
+        court_name: "gujarat high court",
+        court_cause_list_link: url("GUJARAT", "https://gujarathighcourt.nic.in/causelist"),
+        notes: "The public cause-list page only offers an advocate-code search, behind a CAPTCHA.",
+        searches: [
+            {
+                kind: "advocateCode",
+                label: "Causelist by Advocate Code",
+                verified: true,
+                notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
+                fields: [
+                    { input: "advocateCode", label: "Advocate code", required: true },
+                ],
+                steps: [
+                    { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "select" },
+                    { action: "fill", selector: "#edit-name", input: "advocateCode" },
+                    { action: "captcha", image: "#captcha_image", input: "#edit-captcha-response", mode: "manual" },
+                    { action: "submit", selector: "#edit-submit--2", navigates: true },
+                ],
+            },
+        ],
+    },
+
+    {
+        id: 13,
+        court_name: "himachal pradesh high court",
+        court_cause_list_link: url("HIMACHAL_PRADESH", "https://highcourt.hp.gov.in/causelist/netbd.php"),
+        notes: "No CAPTCHA. Daily (main) list for Shimla. Case and lawyer searches are the site's free-text searches.",
+        searches: [
+            {
+                kind: "entire",
+                label: "Entire Cause List (PDF)",
+                verified: true,
+                fields: [],
+                steps: hpOpen,
+                result: { links: 'a[href*="pdfcauselistaction.php"]', tables: false },
+            },
+            {
+                kind: "caseNumber",
+                label: "Case No. Wise List",
+                verified: true,
+                fields: [
+                    // CWP-8504 of 2026 was listed on 02-12-2026.
+                    { input: "caseNumber", label: "Case number", default: "CWP-8504 of 2026", placeholder: "e.g. CWP-8504 of 2026", required: true },
+                ],
+                steps: hpSearch("casewise", "caseNumber"),
+            },
+            {
+                kind: "advocateName",
+                label: "Lawyer Wise List",
+                verified: true,
+                notes: "Type part of the name without spaces.",
+                fields: [
+                    // BAROWALIA appears in the 02-12-2026 list.
+                    { input: "advocateName", label: "Lawyer name", default: "BAROWALIA", required: true },
+                ],
+                steps: hpSearch("lawwise", "advocateName"),
+            },
+        ],
+    },
+
+    {
+        id: 14,
+        court_name: "jammu & kashmir and ladakh high court",
+        court_cause_list_link: url("JAMMU_AND_KASHMIR", "https://jkhighcourt.nic.in/causelistj.php"),
+        notes: "No CAPTCHA. Jammu wing PDFs (Srinagar: causelistk.php). No case or advocate search on the site.",
+        searches: [
+            {
+                kind: "entire",
+                label: "Cause Lists (PDF)",
+                verified: true,
+                notes: "Daily and supplementary lists for the date, plus the weekly entire list. Only the current week is on the page.",
+                fields: [],
+                steps: [],
+                result: {
+                    links: 'a[href*="causelist"][href*="{DD}{MM}{YYYY}.pdf"], a[href*="causelist"][href$="entire.pdf"]',
+                    tables: false,
+                },
+            },
+        ],
+    },
+
+    {
+        id: 15,
+        court_name: "meghalaya high court",
+        court_cause_list_link: url("MEGHALAYA", "https://meghalayahighcourt.nic.in/causelist"),
+        notes: "The site asks a small sum as its CAPTCHA, which a person has to answer. Dates up to the next Friday, no Sundays.",
+        searches: [
+            {
+                kind: "entire",
+                label: "Causelist",
+                verified: true,
+                notes: "Form selectors checked on the live site; the result could not be checked because it is behind the CAPTCHA.",
+                fields: [],
+                steps: [
+                    { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "jquery-ui" },
+                    { action: "captcha", image: "#math-captcha-img", input: "#clranswer", mode: "manual", expectedPattern: "^\\d{1,3}$" },
+                    // Drupal AJAX submit: results load into the page.
+                    { action: "submit", selector: "#edit-submit" },
+                ],
             },
         ],
     },

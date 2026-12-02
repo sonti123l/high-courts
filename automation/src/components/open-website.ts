@@ -161,18 +161,23 @@ async function runStep(
                 console.log(`${court}: waiting for the CAPTCHA to be typed in the browser window...`);
                 await page.bringToFront();
                 await el.focus();
-                await page.waitForFunction(
-                    ([sel, re]) => {
-                        const v = (document.querySelector(sel) as HTMLInputElement | null)?.value.trim() ?? "";
-                        return re ? new RegExp(re).test(v) : v.length >= 4;
-                    },
-                    [step.input, step.expectedPattern ?? null] as const,
-                    { timeout: MANUAL_CAPTCHA_TIMEOUT, polling: 500 }
-                ).catch(() => {
-                    throw new Error(`${court}: CAPTCHA was not entered within 3 minutes`);
-                });
-                // Let the person finish typing if there is no fixed pattern.
-                if (!pattern) await page.waitForTimeout(1500);
+                // Continue once the value looks complete and the person has stopped
+                // typing for 2s (math answers are 1-3 digits, image codes 4-6 chars).
+                const looksDone = (v: string) => (pattern ? pattern.test(v) : v.length >= 4);
+                const deadline = Date.now() + MANUAL_CAPTCHA_TIMEOUT;
+                let last = "";
+                let changedAt = Date.now();
+                for (;;) {
+                    if (Date.now() > deadline) throw new Error(`${court}: CAPTCHA was not entered within 3 minutes`);
+                    const v = (await el.inputValue().catch(() => "")).trim();
+                    if (v !== last) {
+                        last = v;
+                        changedAt = Date.now();
+                    } else if (looksDone(v) && Date.now() - changedAt >= 2000) {
+                        break;
+                    }
+                    await page.waitForTimeout(400);
+                }
                 return page;
             }
 
@@ -259,7 +264,7 @@ async function extractPage(
     const links = await page.$$eval(linkSelector, (nodes) =>
         nodes.map((node) => {
             const a = node as HTMLAnchorElement;
-            const text = (a.innerText || a.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+            const text = (a.innerText || a.getAttribute("title") || (a.querySelector("input[value], img[alt]") as HTMLInputElement | null)?.value || a.querySelector("img")?.alt || "").replace(/\s+/g, " ").trim();
 
             // Describe links that sit in a table ("Download", a bare date...) using their
             // column heading and the rest of the row.
