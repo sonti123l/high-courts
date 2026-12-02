@@ -256,29 +256,29 @@ export const selectors: CourtSelectorConfig[] = [
         ],
     },
 
-    {
-        id: 3,
-        court_name: "karnataka high court",
-        court_cause_list_link: url("KARNATAKA", "https://karnatakajudiciary.kar.nic.in/cause_list.php"),
-        notes: "Site times out from outside India; these selectors could not be checked.",
-        searches: [
-            {
-                kind: "advocateName",
-                label: "Advocate Name",
-                verified: false,
-                fields: [
-                    { input: "bench", label: "Bench (option text)" },
-                    { input: "advocateName", label: "Advocate name", required: true },
-                ],
-                steps: [
-                    { action: "date", selector: "#afromDt", format: "DD-MM-YYYY", mode: "fill" },
-                    { action: "select", selector: "#adv_bench", input: "bench", by: "label" },
-                    { action: "fill", selector: "#advName", input: "advocateName" },
-                    { action: "submit", selector: "#getData" },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 3,
+    //     court_name: "karnataka high court",
+    //     court_cause_list_link: url("KARNATAKA", "https://karnatakajudiciary.kar.nic.in/cause_list.php"),
+    //     notes: "Site times out from outside India; these selectors could not be checked.",
+    //     searches: [
+    //         {
+    //             kind: "advocateName",
+    //             label: "Advocate Name",
+    //             verified: false,
+    //             fields: [
+    //                 { input: "bench", label: "Bench (option text)" },
+    //                 { input: "advocateName", label: "Advocate name", required: true },
+    //             ],
+    //             steps: [
+    //                 { action: "date", selector: "#afromDt", format: "DD-MM-YYYY", mode: "fill" },
+    //                 { action: "select", selector: "#adv_bench", input: "bench", by: "label" },
+    //                 { action: "fill", selector: "#advName", input: "advocateName" },
+    //                 { action: "submit", selector: "#getData" },
+    //             ],
+    //         },
+    //     ],
+    // },
 
     {
         id: 4,
@@ -324,45 +324,45 @@ export const selectors: CourtSelectorConfig[] = [
         ],
     },
 
-    // {
-    //     id: 5,
-    //     court_name: "andhra pradesh high court",
-    //     // The .env URL (searchtypeinput.action) only works mid-session; start from the menu.
-    //     court_cause_list_link: "https://aphc.gov.in/Hcdbs/search.jsp",
-    //     notes: "Case / advocate searches have an image CAPTCHA: type it in the browser window that opens. Only the last few list dates are offered.",
-    //     searches: [
-    //         {
-    //             kind: "entire",
-    //             label: "Entire Cause List (PDF)",
-    //             verified: true,
-    //             notes: "The latest published entire cause list (the site does not offer it by date). Older dates: https://digi-apply.aphc.ap.gov.in/archives/entire_causelist.php",
-    //             fields: [],
-    //             steps: [],
-    //             result: { tables: false, links: 'a[href$="/upload/apclist.pdf"]' },
-    //         },
-    //         {
-    //             kind: "caseNumber",
-    //             label: "Daily Cause List · Case Wise",
-    //             verified: true,
-    //             fields: [{ input: "caseNumber", label: "Case no", placeholder: "e.g. WP/12345/2025 (letters, numbers, / only)", required: true }],
-    //             steps: apSearch("CASE WISE", "#cvalue", "caseNumber"),
-    //         },
-    //         {
-    //             kind: "advocateName",
-    //             label: "Daily Cause List · Advocate Wise",
-    //             verified: true,
-    //             fields: [{ input: "advocateName", label: "Advocate name", required: true }],
-    //             steps: apSearch("ADVOCATE WISE", "#svalue", "advocateName"),
-    //         },
-    //         {
-    //             kind: "advocateCode",
-    //             label: "Daily Cause List · Advocate Code Wise",
-    //             verified: true,
-    //             fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
-    //             steps: apSearch("ADVOCATE CODE WISE", "#advcd", "advocateCode"),
-    //         },
-    //     ],
-    // },
+    {
+        id: 5,
+        court_name: "andhra pradesh high court",
+        // The .env URL (searchtypeinput.action) only works mid-session; start from the menu.
+        court_cause_list_link: "https://aphc.gov.in/Hcdbs/search.jsp",
+        notes: "Case / advocate searches have an image CAPTCHA: type it in the browser window that opens. Only the last few list dates are offered.",
+        searches: [
+            {
+                kind: "entire",
+                label: "Entire Cause List (PDF)",
+                verified: true,
+                notes: "The latest published entire cause list (the site does not offer it by date). Older dates: https://digi-apply.aphc.ap.gov.in/archives/entire_causelist.php",
+                fields: [],
+                steps: [],
+                result: { tables: false, links: 'a[href$="/upload/apclist.pdf"]' },
+            },
+            {
+                kind: "caseNumber",
+                label: "Daily Cause List · Case Wise",
+                verified: true,
+                fields: [{ input: "caseNumber", label: "Case no", placeholder: "e.g. WP/12345/2025 (letters, numbers, / only)", required: true }],
+                steps: apSearch("CASE WISE", "#cvalue", "caseNumber"),
+            },
+            {
+                kind: "advocateName",
+                label: "Daily Cause List · Advocate Wise",
+                verified: true,
+                fields: [{ input: "advocateName", label: "Advocate name", required: true }],
+                steps: apSearch("ADVOCATE WISE", "#svalue", "advocateName"),
+            },
+            {
+                kind: "advocateCode",
+                label: "Daily Cause List · Advocate Code Wise",
+                verified: true,
+                fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
+                steps: apSearch("ADVOCATE CODE WISE", "#advcd", "advocateCode"),
+            },
+        ],
+    },
 
     // {
     //     id: 6,
