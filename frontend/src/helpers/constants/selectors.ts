@@ -187,50 +187,50 @@ const hpSearch = (kind: "casewise" | "lawwise", input: InputKey): Step[] => [
 ];
 
 export const selectors: CourtSelectorConfig[] = [
-    {
-        id: 1,
-        court_name: "madras high court",
-        court_cause_list_link: url("MADRAS", "https://hcmadras.tn.gov.in/cause_list_mhc.php"),
-        notes: "Principal Seat. Every Madras search has a 6-digit image CAPTCHA. The site has no CAPTCHA-free full list.",
-        searches: [
-            {
-                kind: "caseNumber",
-                label: "Case No Search",
-                verified: true,
-                notes: "Uses the project's original OCR CAPTCHA reader.",
-                fields: [
-                    { input: "caseType", label: "Case type (as listed)", default: "WA_WRIT APPEAL", required: true },
-                    { input: "caseNumber", label: "Case no", default: "3148", required: true },
-                    { input: "caseYear", label: "Case year", default: "2026", required: true },
-                ],
-                steps: madrasTab(5, "cause_list_case", "caseno", [
-                    { action: "select", selector: "#case_type", input: "caseType", by: "label" },
-                    { action: "fill", selector: "#case_no", input: "caseNumber" },
-                    { action: "fill", selector: "#case_year", input: "caseYear" },
-                ], "ocr"),
-            },
-            {
-                kind: "advocateName",
-                label: "Advocate Name Search",
-                verified: true,
-                notes: "Type the CAPTCHA in the browser window that opens.",
-                fields: [{ input: "advocateName", label: "Advocate name", required: true }],
-                steps: madrasTab(4, "cause_list_adv_name", "advname", [
-                    { action: "fill", selector: "#adv_name", input: "advocateName" },
-                ]),
-            },
-            {
-                kind: "advocateCode",
-                label: "A.O.R. No Search",
-                verified: true,
-                notes: "Type the CAPTCHA in the browser window that opens.",
-                fields: [{ input: "advocateCode", label: "Enrollment Id (A.O.R. No)", required: true }],
-                steps: madrasTab(3, "cause_list_advcd", "aorno", [
-                    { action: "fill", selector: "#enroll_id", input: "advocateCode" },
-                ]),
-            },
-        ],
-    },
+    // {
+    //     id: 1,
+    //     court_name: "madras high court",
+    //     court_cause_list_link: url("MADRAS", "https://hcmadras.tn.gov.in/cause_list_mhc.php"),
+    //     notes: "Principal Seat. Every Madras search has a 6-digit image CAPTCHA. The site has no CAPTCHA-free full list.",
+    //     searches: [
+    //         {
+    //             kind: "caseNumber",
+    //             label: "Case No Search",
+    //             verified: true,
+    //             notes: "Uses the project's original OCR CAPTCHA reader.",
+    //             fields: [
+    //                 { input: "caseType", label: "Case type (as listed)", default: "WA_WRIT APPEAL", required: true },
+    //                 { input: "caseNumber", label: "Case no", default: "3148", required: true },
+    //                 { input: "caseYear", label: "Case year", default: "2026", required: true },
+    //             ],
+    //             steps: madrasTab(5, "cause_list_case", "caseno", [
+    //                 { action: "select", selector: "#case_type", input: "caseType", by: "label" },
+    //                 { action: "fill", selector: "#case_no", input: "caseNumber" },
+    //                 { action: "fill", selector: "#case_year", input: "caseYear" },
+    //             ], "ocr"),
+    //         },
+    //         {
+    //             kind: "advocateName",
+    //             label: "Advocate Name Search",
+    //             verified: true,
+    //             notes: "Type the CAPTCHA in the browser window that opens.",
+    //             fields: [{ input: "advocateName", label: "Advocate name", required: true }],
+    //             steps: madrasTab(4, "cause_list_adv_name", "advname", [
+    //                 { action: "fill", selector: "#adv_name", input: "advocateName" },
+    //             ]),
+    //         },
+    //         {
+    //             kind: "advocateCode",
+    //             label: "A.O.R. No Search",
+    //             verified: true,
+    //             notes: "Type the CAPTCHA in the browser window that opens.",
+    //             fields: [{ input: "advocateCode", label: "Enrollment Id (A.O.R. No)", required: true }],
+    //             steps: madrasTab(3, "cause_list_advcd", "aorno", [
+    //                 { action: "fill", selector: "#enroll_id", input: "advocateCode" },
+    //             ]),
+    //         },
+    //     ],
+    // },
 
     {
         id: 2,
@@ -324,103 +324,103 @@ export const selectors: CourtSelectorConfig[] = [
         ],
     },
 
-    {
-        id: 5,
-        court_name: "andhra pradesh high court",
-        // The .env URL (searchtypeinput.action) only works mid-session; start from the menu.
-        court_cause_list_link: "https://aphc.gov.in/Hcdbs/search.jsp",
-        notes: "Case / advocate searches have an image CAPTCHA: type it in the browser window that opens. Only the last few list dates are offered.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Entire Cause List (PDF)",
-                verified: true,
-                notes: "The latest published entire cause list (the site does not offer it by date). Older dates: https://digi-apply.aphc.ap.gov.in/archives/entire_causelist.php",
-                fields: [],
-                steps: [],
-                result: { tables: false, links: 'a[href$="/upload/apclist.pdf"]' },
-            },
-            {
-                kind: "caseNumber",
-                label: "Daily Cause List · Case Wise",
-                verified: true,
-                fields: [{ input: "caseNumber", label: "Case no", placeholder: "e.g. WP/12345/2025 (letters, numbers, / only)", required: true }],
-                steps: apSearch("CASE WISE", "#cvalue", "caseNumber"),
-            },
-            {
-                kind: "advocateName",
-                label: "Daily Cause List · Advocate Wise",
-                verified: true,
-                fields: [{ input: "advocateName", label: "Advocate name", required: true }],
-                steps: apSearch("ADVOCATE WISE", "#svalue", "advocateName"),
-            },
-            {
-                kind: "advocateCode",
-                label: "Daily Cause List · Advocate Code Wise",
-                verified: true,
-                fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
-                steps: apSearch("ADVOCATE CODE WISE", "#advcd", "advocateCode"),
-            },
-        ],
-    },
+    // {
+    //     id: 5,
+    //     court_name: "andhra pradesh high court",
+    //     // The .env URL (searchtypeinput.action) only works mid-session; start from the menu.
+    //     court_cause_list_link: "https://aphc.gov.in/Hcdbs/search.jsp",
+    //     notes: "Case / advocate searches have an image CAPTCHA: type it in the browser window that opens. Only the last few list dates are offered.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Entire Cause List (PDF)",
+    //             verified: true,
+    //             notes: "The latest published entire cause list (the site does not offer it by date). Older dates: https://digi-apply.aphc.ap.gov.in/archives/entire_causelist.php",
+    //             fields: [],
+    //             steps: [],
+    //             result: { tables: false, links: 'a[href$="/upload/apclist.pdf"]' },
+    //         },
+    //         {
+    //             kind: "caseNumber",
+    //             label: "Daily Cause List · Case Wise",
+    //             verified: true,
+    //             fields: [{ input: "caseNumber", label: "Case no", placeholder: "e.g. WP/12345/2025 (letters, numbers, / only)", required: true }],
+    //             steps: apSearch("CASE WISE", "#cvalue", "caseNumber"),
+    //         },
+    //         {
+    //             kind: "advocateName",
+    //             label: "Daily Cause List · Advocate Wise",
+    //             verified: true,
+    //             fields: [{ input: "advocateName", label: "Advocate name", required: true }],
+    //             steps: apSearch("ADVOCATE WISE", "#svalue", "advocateName"),
+    //         },
+    //         {
+    //             kind: "advocateCode",
+    //             label: "Daily Cause List · Advocate Code Wise",
+    //             verified: true,
+    //             fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
+    //             steps: apSearch("ADVOCATE CODE WISE", "#advcd", "advocateCode"),
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 6,
-        court_name: "telangana high court",
-        // The .env URL (caseCauseList) shows "Session Expired" unless a date was picked first.
-        court_cause_list_link: "https://causelist.tshc.gov.in/causelist/cause-list",
-        notes: "No CAPTCHA. Only the last few list dates are offered.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Daily List · Court Wise",
-                verified: true,
-                notes: "The site publishes the full list court by court; pick the court.",
-                fields: [{ input: "bench", label: "Court", default: "COURT NO. 1", placeholder: "e.g. COURT NO. 1", required: true }],
-                steps: [
-                    ...tsOpen("courtCauseList"),
-                    // Choosing a court submits the form.
-                    { action: "select", selector: "#court", input: "bench", by: "label", navigates: true },
-                ],
-            },
-            {
-                kind: "caseNumber",
-                label: "Daily List · Case Wise",
-                verified: true,
-                fields: [
-                    // WA/1260/2026 was listed in Court No. 1 on 02-12-2026.
-                    { input: "caseNumber", label: "Case no", default: "WA/1260/2026", placeholder: "e.g. WP/12345/2025 (no spaces)", required: true },
-                ],
-                steps: [
-                    ...tsOpen("caseCauseList"),
-                    { action: "fill", selector: "#caseNumber", input: "caseNumber" },
-                    { action: "submit", selector: '#caseNoWiseFormId input[type="submit"]', navigates: true },
-                ],
-            },
-            {
-                kind: "advocateName",
-                label: "Daily List · Advocate Name Wise",
-                verified: true,
-                fields: [{ input: "advocateName", label: "Advocate name", default: "MOHAMMAD ADNAN", required: true }],
-                steps: [
-                    ...tsOpen("advocateCauseList"),
-                    { action: "fill", selector: "#advocate", input: "advocateName" },
-                    { action: "submit", selector: '#advocateNameFormId input[type="submit"]', navigates: true },
-                ],
-            },
-            {
-                kind: "advocateCode",
-                label: "Daily List · Advocate Code Wise",
-                verified: true,
-                fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
-                steps: [
-                    ...tsOpen("advocateCodeCauseList"),
-                    { action: "fill", selector: "#advocateCode", input: "advocateCode" },
-                    { action: "submit", selector: '#advocateCodeWiseFormId input[type="submit"]', navigates: true },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 6,
+    //     court_name: "telangana high court",
+    //     // The .env URL (caseCauseList) shows "Session Expired" unless a date was picked first.
+    //     court_cause_list_link: "https://causelist.tshc.gov.in/causelist/cause-list",
+    //     notes: "No CAPTCHA. Only the last few list dates are offered.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Daily List · Court Wise",
+    //             verified: true,
+    //             notes: "The site publishes the full list court by court; pick the court.",
+    //             fields: [{ input: "bench", label: "Court", default: "COURT NO. 1", placeholder: "e.g. COURT NO. 1", required: true }],
+    //             steps: [
+    //                 ...tsOpen("courtCauseList"),
+    //                 // Choosing a court submits the form.
+    //                 { action: "select", selector: "#court", input: "bench", by: "label", navigates: true },
+    //             ],
+    //         },
+    //         {
+    //             kind: "caseNumber",
+    //             label: "Daily List · Case Wise",
+    //             verified: true,
+    //             fields: [
+    //                 // WA/1260/2026 was listed in Court No. 1 on 02-12-2026.
+    //                 { input: "caseNumber", label: "Case no", default: "WA/1260/2026", placeholder: "e.g. WP/12345/2025 (no spaces)", required: true },
+    //             ],
+    //             steps: [
+    //                 ...tsOpen("caseCauseList"),
+    //                 { action: "fill", selector: "#caseNumber", input: "caseNumber" },
+    //                 { action: "submit", selector: '#caseNoWiseFormId input[type="submit"]', navigates: true },
+    //             ],
+    //         },
+    //         {
+    //             kind: "advocateName",
+    //             label: "Daily List · Advocate Name Wise",
+    //             verified: true,
+    //             fields: [{ input: "advocateName", label: "Advocate name", default: "MOHAMMAD ADNAN", required: true }],
+    //             steps: [
+    //                 ...tsOpen("advocateCauseList"),
+    //                 { action: "fill", selector: "#advocate", input: "advocateName" },
+    //                 { action: "submit", selector: '#advocateNameFormId input[type="submit"]', navigates: true },
+    //             ],
+    //         },
+    //         {
+    //             kind: "advocateCode",
+    //             label: "Daily List · Advocate Code Wise",
+    //             verified: true,
+    //             fields: [{ input: "advocateCode", label: "Advocate code", required: true }],
+    //             steps: [
+    //                 ...tsOpen("advocateCodeCauseList"),
+    //                 { action: "fill", selector: "#advocateCode", input: "advocateCode" },
+    //                 { action: "submit", selector: '#advocateCodeWiseFormId input[type="submit"]', navigates: true },
+    //             ],
+    //         },
+    //     ],
+    // },
 
     {
         id: 7,
@@ -468,205 +468,205 @@ export const selectors: CourtSelectorConfig[] = [
         ],
     },
 
-    {
-        id: 9,
-        court_name: "chhattisgarh high court",
-        court_cause_list_link: url("CHATISGARH", "https://highcourt.cg.gov.in/clists/index.php"),
-        notes: "No CAPTCHA. Only dates that have a published list can be chosen. No advocate-code search.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Daily List · Entire Causelist",
-                verified: true,
-                fields: [],
-                steps: [
-                    ...cgOpen,
-                    { action: "click", selector: "#entire_cl-tab" },
-                    { action: "submit", selector: "a.search_entire_causelist", popup: true },
-                ],
-            },
-            {
-                kind: "caseNumber",
-                label: "Daily List · Case No. Wise",
-                verified: true,
-                fields: [
-                    // TAXC 141/2026 was listed on 02-12-2026 (Chief Justice's court).
-                    { input: "caseType", label: "Case type", default: "TAXC", placeholder: "e.g. WA, WPC, TAXC", required: true },
-                    { input: "caseNumber", label: "Case no", default: "141", required: true },
-                    { input: "caseYear", label: "Case year", default: "2026", required: true },
-                ],
-                steps: [
-                    ...cgOpen,
-                    { action: "click", selector: "#caseno_wise-tab" },
-                    { action: "select", selector: "#case_type", input: "caseType" },
-                    { action: "fill", selector: "#case_num", input: "caseNumber" },
-                    { action: "fill", selector: "#case_year", input: "caseYear" },
-                    { action: "submit", selector: "a.case_no_wise_submit", popup: true },
-                ],
-            },
-            {
-                kind: "advocateName",
-                label: "Daily List · Lawyer Wise",
-                verified: true,
-                fields: [
-                    // "SHARMA" returned a 279-row list for 02-12-2026.
-                    { input: "advocateName", label: "Lawyer name", default: "SHARMA", required: true },
-                ],
-                steps: [
-                    ...cgOpen,
-                    { action: "click", selector: "#lawyer_wise-tab" },
-                    { action: "fill", selector: "#lawyer_name", input: "advocateName" },
-                    { action: "submit", selector: "a.lawyer_wise_submit", popup: true },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 9,
+    //     court_name: "chhattisgarh high court",
+    //     court_cause_list_link: url("CHATISGARH", "https://highcourt.cg.gov.in/clists/index.php"),
+    //     notes: "No CAPTCHA. Only dates that have a published list can be chosen. No advocate-code search.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Daily List · Entire Causelist",
+    //             verified: true,
+    //             fields: [],
+    //             steps: [
+    //                 ...cgOpen,
+    //                 { action: "click", selector: "#entire_cl-tab" },
+    //                 { action: "submit", selector: "a.search_entire_causelist", popup: true },
+    //             ],
+    //         },
+    //         {
+    //             kind: "caseNumber",
+    //             label: "Daily List · Case No. Wise",
+    //             verified: true,
+    //             fields: [
+    //                 // TAXC 141/2026 was listed on 02-12-2026 (Chief Justice's court).
+    //                 { input: "caseType", label: "Case type", default: "TAXC", placeholder: "e.g. WA, WPC, TAXC", required: true },
+    //                 { input: "caseNumber", label: "Case no", default: "141", required: true },
+    //                 { input: "caseYear", label: "Case year", default: "2026", required: true },
+    //             ],
+    //             steps: [
+    //                 ...cgOpen,
+    //                 { action: "click", selector: "#caseno_wise-tab" },
+    //                 { action: "select", selector: "#case_type", input: "caseType" },
+    //                 { action: "fill", selector: "#case_num", input: "caseNumber" },
+    //                 { action: "fill", selector: "#case_year", input: "caseYear" },
+    //                 { action: "submit", selector: "a.case_no_wise_submit", popup: true },
+    //             ],
+    //         },
+    //         {
+    //             kind: "advocateName",
+    //             label: "Daily List · Lawyer Wise",
+    //             verified: true,
+    //             fields: [
+    //                 // "SHARMA" returned a 279-row list for 02-12-2026.
+    //                 { input: "advocateName", label: "Lawyer name", default: "SHARMA", required: true },
+    //             ],
+    //             steps: [
+    //                 ...cgOpen,
+    //                 { action: "click", selector: "#lawyer_wise-tab" },
+    //                 { action: "fill", selector: "#lawyer_name", input: "advocateName" },
+    //                 { action: "submit", selector: "a.lawyer_wise_submit", popup: true },
+    //             ],
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 10,
-        court_name: "gauhati high court",
-        court_cause_list_link: url("GAUHATI", "https://ghconline.gov.in/index.php/consolidated-cause-list/"),
-        notes: "Case / advocate searches are only on the eCourts portal, which has a CAPTCHA.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Consolidated Cause Lists (PDF)",
-                verified: true,
-                notes: "Daily / Supplementary / Lawazima PDFs listed for the date. Only recent dates appear on the page.",
-                fields: [],
-                steps: [],
-                result: { links: 'a[href*="/NewCList/"][href$="-{DD}-{MM}-{YYYY}.pdf"]', tables: false },
-            },
-        ],
-    },
+    // {
+    //     id: 10,
+    //     court_name: "gauhati high court",
+    //     court_cause_list_link: url("GAUHATI", "https://ghconline.gov.in/index.php/consolidated-cause-list/"),
+    //     notes: "Case / advocate searches are only on the eCourts portal, which has a CAPTCHA.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Consolidated Cause Lists (PDF)",
+    //             verified: true,
+    //             notes: "Daily / Supplementary / Lawazima PDFs listed for the date. Only recent dates appear on the page.",
+    //             fields: [],
+    //             steps: [],
+    //             result: { links: 'a[href*="/NewCList/"][href$="-{DD}-{MM}-{YYYY}.pdf"]', tables: false },
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 11,
-        court_name: "allahabad high court",
-        court_cause_list_link: url("ALLAHABAD", "https://www.allahabadhighcourt.in/apps/status_ccms/index.php/causelist"),
-        notes: "Court-wise cause list for the Allahabad seat. Only the next few dates are offered. Every search needs the CAPTCHA typed by a person.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Court-wise Cause List",
-                verified: true,
-                notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
-                fields: [
-                    { input: "bench", label: "Court", default: "Court No-1", placeholder: "e.g. Court No-CJ, Court No-1", required: true },
-                ],
-                steps: [
-                    { action: "date", selector: "#case_date", format: "DD-MM-YYYY", mode: "select" },
-                    // The court list loads after the date is chosen.
-                    { action: "select", selector: "#court_no", input: "bench", by: "label" },
-                    { action: "captcha", image: "#captcha", input: "#captchacode", mode: "manual" },
-                    { action: "submit", selector: "#go_btn", navigates: true },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 11,
+    //     court_name: "allahabad high court",
+    //     court_cause_list_link: url("ALLAHABAD", "https://www.allahabadhighcourt.in/apps/status_ccms/index.php/causelist"),
+    //     notes: "Court-wise cause list for the Allahabad seat. Only the next few dates are offered. Every search needs the CAPTCHA typed by a person.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Court-wise Cause List",
+    //             verified: true,
+    //             notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
+    //             fields: [
+    //                 { input: "bench", label: "Court", default: "Court No-1", placeholder: "e.g. Court No-CJ, Court No-1", required: true },
+    //             ],
+    //             steps: [
+    //                 { action: "date", selector: "#case_date", format: "DD-MM-YYYY", mode: "select" },
+    //                 // The court list loads after the date is chosen.
+    //                 { action: "select", selector: "#court_no", input: "bench", by: "label" },
+    //                 { action: "captcha", image: "#captcha", input: "#captchacode", mode: "manual" },
+    //                 { action: "submit", selector: "#go_btn", navigates: true },
+    //             ],
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 12,
-        court_name: "gujarat high court",
-        court_cause_list_link: url("GUJARAT", "https://gujarathighcourt.nic.in/causelist"),
-        notes: "The public cause-list page only offers an advocate-code search, behind a CAPTCHA.",
-        searches: [
-            {
-                kind: "advocateCode",
-                label: "Causelist by Advocate Code",
-                verified: true,
-                notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
-                fields: [
-                    { input: "advocateCode", label: "Advocate code", required: true },
-                ],
-                steps: [
-                    { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "select" },
-                    { action: "fill", selector: "#edit-name", input: "advocateCode" },
-                    { action: "captcha", image: "#captcha_image", input: "#edit-captcha-response", mode: "manual" },
-                    { action: "submit", selector: "#edit-submit--2", navigates: true },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 12,
+    //     court_name: "gujarat high court",
+    //     court_cause_list_link: url("GUJARAT", "https://gujarathighcourt.nic.in/causelist"),
+    //     notes: "The public cause-list page only offers an advocate-code search, behind a CAPTCHA.",
+    //     searches: [
+    //         {
+    //             kind: "advocateCode",
+    //             label: "Causelist by Advocate Code",
+    //             verified: true,
+    //             notes: "Form selectors checked on the live site; the result page could not be checked because it is behind the CAPTCHA.",
+    //             fields: [
+    //                 { input: "advocateCode", label: "Advocate code", required: true },
+    //             ],
+    //             steps: [
+    //                 { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "select" },
+    //                 { action: "fill", selector: "#edit-name", input: "advocateCode" },
+    //                 { action: "captcha", image: "#captcha_image", input: "#edit-captcha-response", mode: "manual" },
+    //                 { action: "submit", selector: "#edit-submit--2", navigates: true },
+    //             ],
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 13,
-        court_name: "himachal pradesh high court",
-        court_cause_list_link: url("HIMACHAL_PRADESH", "https://highcourt.hp.gov.in/causelist/netbd.php"),
-        notes: "No CAPTCHA. Daily (main) list for Shimla. Case and lawyer searches are the site's free-text searches.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Entire Cause List (PDF)",
-                verified: true,
-                fields: [],
-                steps: hpOpen,
-                result: { links: 'a[href*="pdfcauselistaction.php"]', tables: false },
-            },
-            {
-                kind: "caseNumber",
-                label: "Case No. Wise List",
-                verified: true,
-                fields: [
-                    // CWP-8504 of 2026 was listed on 02-12-2026.
-                    { input: "caseNumber", label: "Case number", default: "CWP-8504 of 2026", placeholder: "e.g. CWP-8504 of 2026", required: true },
-                ],
-                steps: hpSearch("casewise", "caseNumber"),
-            },
-            {
-                kind: "advocateName",
-                label: "Lawyer Wise List",
-                verified: true,
-                notes: "Type part of the name without spaces.",
-                fields: [
-                    // BAROWALIA appears in the 02-12-2026 list.
-                    { input: "advocateName", label: "Lawyer name", default: "BAROWALIA", required: true },
-                ],
-                steps: hpSearch("lawwise", "advocateName"),
-            },
-        ],
-    },
+    // {
+    //     id: 13,
+    //     court_name: "himachal pradesh high court",
+    //     court_cause_list_link: url("HIMACHAL_PRADESH", "https://highcourt.hp.gov.in/causelist/netbd.php"),
+    //     notes: "No CAPTCHA. Daily (main) list for Shimla. Case and lawyer searches are the site's free-text searches.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Entire Cause List (PDF)",
+    //             verified: true,
+    //             fields: [],
+    //             steps: hpOpen,
+    //             result: { links: 'a[href*="pdfcauselistaction.php"]', tables: false },
+    //         },
+    //         {
+    //             kind: "caseNumber",
+    //             label: "Case No. Wise List",
+    //             verified: true,
+    //             fields: [
+    //                 // CWP-8504 of 2026 was listed on 02-12-2026.
+    //                 { input: "caseNumber", label: "Case number", default: "CWP-8504 of 2026", placeholder: "e.g. CWP-8504 of 2026", required: true },
+    //             ],
+    //             steps: hpSearch("casewise", "caseNumber"),
+    //         },
+    //         {
+    //             kind: "advocateName",
+    //             label: "Lawyer Wise List",
+    //             verified: true,
+    //             notes: "Type part of the name without spaces.",
+    //             fields: [
+    //                 // BAROWALIA appears in the 02-12-2026 list.
+    //                 { input: "advocateName", label: "Lawyer name", default: "BAROWALIA", required: true },
+    //             ],
+    //             steps: hpSearch("lawwise", "advocateName"),
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 14,
-        court_name: "jammu & kashmir and ladakh high court",
-        court_cause_list_link: url("JAMMU_AND_KASHMIR", "https://jkhighcourt.nic.in/causelistj.php"),
-        notes: "No CAPTCHA. Jammu wing PDFs (Srinagar: causelistk.php). No case or advocate search on the site.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Cause Lists (PDF)",
-                verified: true,
-                notes: "Daily and supplementary lists for the date, plus the weekly entire list. Only the current week is on the page.",
-                fields: [],
-                steps: [],
-                result: {
-                    links: 'a[href*="causelist"][href*="{DD}{MM}{YYYY}.pdf"], a[href*="causelist"][href$="entire.pdf"]',
-                    tables: false,
-                },
-            },
-        ],
-    },
+    // {
+    //     id: 14,
+    //     court_name: "jammu & kashmir and ladakh high court",
+    //     court_cause_list_link: url("JAMMU_AND_KASHMIR", "https://jkhighcourt.nic.in/causelistj.php"),
+    //     notes: "No CAPTCHA. Jammu wing PDFs (Srinagar: causelistk.php). No case or advocate search on the site.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Cause Lists (PDF)",
+    //             verified: true,
+    //             notes: "Daily and supplementary lists for the date, plus the weekly entire list. Only the current week is on the page.",
+    //             fields: [],
+    //             steps: [],
+    //             result: {
+    //                 links: 'a[href*="causelist"][href*="{DD}{MM}{YYYY}.pdf"], a[href*="causelist"][href$="entire.pdf"]',
+    //                 tables: false,
+    //             },
+    //         },
+    //     ],
+    // },
 
-    {
-        id: 15,
-        court_name: "meghalaya high court",
-        court_cause_list_link: url("MEGHALAYA", "https://meghalayahighcourt.nic.in/causelist"),
-        notes: "The site asks a small sum as its CAPTCHA, which a person has to answer. Dates up to the next Friday, no Sundays.",
-        searches: [
-            {
-                kind: "entire",
-                label: "Causelist",
-                verified: true,
-                notes: "Form selectors checked on the live site; the result could not be checked because it is behind the CAPTCHA.",
-                fields: [],
-                steps: [
-                    { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "jquery-ui" },
-                    { action: "captcha", image: "#math-captcha-img", input: "#clranswer", mode: "manual", expectedPattern: "^\\d{1,3}$" },
-                    // Drupal AJAX submit: results load into the page.
-                    { action: "submit", selector: "#edit-submit" },
-                ],
-            },
-        ],
-    },
+    // {
+    //     id: 15,
+    //     court_name: "meghalaya high court",
+    //     court_cause_list_link: url("MEGHALAYA", "https://meghalayahighcourt.nic.in/causelist"),
+    //     notes: "The site asks a small sum as its CAPTCHA, which a person has to answer. Dates up to the next Friday, no Sundays.",
+    //     searches: [
+    //         {
+    //             kind: "entire",
+    //             label: "Causelist",
+    //             verified: true,
+    //             notes: "Form selectors checked on the live site; the result could not be checked because it is behind the CAPTCHA.",
+    //             fields: [],
+    //             steps: [
+    //                 { action: "date", selector: "#edit-cdate", format: "DD-MM-YYYY", mode: "jquery-ui" },
+    //                 { action: "captcha", image: "#math-captcha-img", input: "#clranswer", mode: "manual", expectedPattern: "^\\d{1,3}$" },
+    //                 // Drupal AJAX submit: results load into the page.
+    //                 { action: "submit", selector: "#edit-submit" },
+    //             ],
+    //         },
+    //     ],
+    // },
 ];
