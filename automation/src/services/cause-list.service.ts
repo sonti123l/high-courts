@@ -6,6 +6,9 @@ import { HttpError } from "../utils/http-error.js";
 /** Entire cause list of one court for a date: every bench is queried in parallel. */
 export async function getCourtCauseList(id: number, date: string): Promise<CourtCauseList> {
     const court = getCourt(id);
+    if (!court.hasCauseList) {
+        throw new HttpError(404, `${court.name} has no eCourts cause list set up yet`);
+    }
     if (court.benches.length === 0) {
         throw new HttpError(500, `No cause-list URLs configured for ${court.name}. Missing in automation/.env: ${court.missingEnvKeys.join(", ")}`);
     }
