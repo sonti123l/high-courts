@@ -27,17 +27,22 @@ app.route("/api", apiRoutes);
 app.onError(errorHandler);
 app.notFound(notFoundHandler);
 
-const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
-    console.log(`API running on http://localhost:${info.port}`);
-});
+// Vercel runs the exported app itself; locally (npm run dev / npm start) we listen on PORT.
+export default app;
 
-server.on("error", (err: NodeJS.ErrnoException) => {
-    if (err.code === "EADDRINUSE") {
-        console.error(
-            `Port ${config.port} is already in use — another copy of the API is probably running.\n` +
-                `Stop it (lsof -ti tcp:${config.port} | xargs kill) or set a different PORT in automation/.env.`
-        );
-        process.exit(1);
-    }
-    throw err;
-});
+if (!process.env.VERCEL) {
+    const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+        console.log(`API running on http://localhost:${info.port}`);
+    });
+
+    server.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "EADDRINUSE") {
+            console.error(
+                `Port ${config.port} is already in use — another copy of the API is probably running.\n` +
+                    `Stop it (lsof -ti tcp:${config.port} | xargs kill) or set a different PORT in automation/.env.`
+            );
+            process.exit(1);
+        }
+        throw err;
+    });
+}
