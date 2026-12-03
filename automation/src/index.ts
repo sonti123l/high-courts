@@ -1,19 +1,34 @@
-import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
 
-const app = new Hono()
+import { config } from "./config/env.js";
+import { errorHandler, notFoundHandler } from "./middlewares/error-handler.js";
+import { apiRoutes } from "./routes/index.js";
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
+const app = new Hono();
 
+app.use("*", logger());
+app.use("/api/*", cors({ origin: config.frontendOrigins }));
 
-app.use("/send-data/*");
+app.get("/", (c) => c.json({ name: "High Court cause-list API", docs: "/api/health, /api/courts" }));
+app.route("/api", apiRoutes);
 
+app.onError(errorHandler);
+app.notFound(notFoundHandler);
 
-serve({
-  fetch: app.fetch,
-  port: 3000
-}, (info) => {
-  console.log(`Server is running on http://localhost:${info.port}`)
-})
+const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+    console.log(`API running on http://localhost:${info.port}`);
+});
+
+server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+        console.error(
+            `Port ${config.port} is already in use — another copy of the API is probably running.\n` +
+                `Stop it (lsof -ti tcp:${config.port} | xargs kill) or set a different PORT in automation/.env.`
+        );
+        process.exit(1);
+    }
+    throw err;
+});
