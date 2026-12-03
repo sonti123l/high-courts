@@ -19,7 +19,7 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "TanStack Start Starter",
+        title: "High Court Cause Lists",
       },
     ],
     links: [
@@ -27,10 +27,6 @@ export const Route = createRootRoute({
         rel: "icon",
         type: "image/svg+xml",
         href: "/favicon.svg",
-      },
-      {
-        rel: "stylesheet",
-        href: "../styles.css",
       },
     ],
   }),
@@ -47,11 +43,11 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="min-h-screen bg-muted/40 antialiased">
         {children}
         <Scripts />
       </body>

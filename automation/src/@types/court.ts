@@ -1,9 +1,20 @@
+/** A link to one of the court's own pages (display board, roster). */
+export interface CourtLink {
+    url: string;
+    /** Shown under the link, e.g. when it is the home page rather than the roster itself. */
+    note?: string;
+}
+
 /** A High Court and the eCourts cause-list page of each of its benches. */
 export interface HighCourt {
     id: number;
     name: string;
-    /** .env keys holding each bench's eCourts "highcourt_causelist.php" URL. */
+    /** .env keys holding each bench's eCourts "highcourt_causelist.php" URL. Empty when the court has none yet. */
     benchEnvKeys: string[];
+    /** Live display board (courts in session). Undefined when the court publishes none. */
+    displayBoard?: CourtLink;
+    /** Roster / sitting arrangement of judges. Undefined when none was found. */
+    roster?: CourtLink;
 }
 
 /** eCourts identifies a bench by state, district and court code. */
@@ -23,7 +34,11 @@ export interface Bench extends BenchParams {
 export interface CourtSummary {
     id: number;
     name: string;
+    /** False when no eCourts cause-list link is set up for this court. */
+    hasCauseList: boolean;
     benches: Bench[];
+    displayBoard: CourtLink | null;
+    roster: CourtLink | null;
     /** .env keys this court expects that are missing or invalid. */
     missingEnvKeys: string[];
 }
