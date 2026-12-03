@@ -8,6 +8,8 @@
     "types": [
       "node"
     ],
+    // Vercel's builder compiles from another directory and can't find @types otherwise.
+    "typeRoots": ["./node_modules/@types"],
     "paths": {
       "@/*": ["./src/*"],
       "~/*": ["./src/*"]
