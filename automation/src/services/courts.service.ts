@@ -28,7 +28,15 @@ function summarize(court: HighCourt): CourtSummary {
         if (bench) benches.push(bench);
         else missingEnvKeys.push(key);
     }
-    return { id: court.id, name: court.name, benches, missingEnvKeys };
+    return {
+        id: court.id,
+        name: court.name,
+        hasCauseList: court.benchEnvKeys.length > 0,
+        benches,
+        displayBoard: court.displayBoard ?? null,
+        roster: court.roster ?? null,
+        missingEnvKeys,
+    };
 }
 
 export function listCourts(): CourtSummary[] {
