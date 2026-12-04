@@ -33,3 +33,6 @@ export const app = new Hono()
   .route("/api", courtSitesRoutes)
   .onError(errorHandler)
   .notFound(notFoundHandler);
+
+// Vercel's Hono preset uses src/app.ts as the entry point and needs the app as the default export.
+export default app;
