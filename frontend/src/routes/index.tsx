@@ -1,19 +1,11 @@
-import CauseList from "@/components/causelist/CauseList";
 import { createFileRoute } from "@tanstack/react-router";
-import { api } from "@/lib/api";
+import { PageMessage } from "@/components/PageMessage";
+import { courtsApi } from "@/features/courts/api";
+import { CourtDirectoryPage } from "@/features/courts/CourtDirectoryPage";
 
+/** / — the map and list of High Courts. */
 export const Route = createFileRoute("/")({
-  loader: () => api.courts(),
-  component: RouteComponent,
-  errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-10 text-sm text-destructive">{error instanceof Error ? error.message : String(error)}</main>
-  ),
+  loader: () => courtsApi.list(),
+  component: () => <CourtDirectoryPage courts={Route.useLoaderData()} />,
+  errorComponent: ({ error }) => <PageMessage error={error} />,
 });
-
-function RouteComponent() {
-  return (
-    <div>
-      <CauseList courts={Route.useLoaderData()} />
-    </div>
-  );
-}

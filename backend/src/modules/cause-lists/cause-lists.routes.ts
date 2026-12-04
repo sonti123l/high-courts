@@ -1,0 +1,23 @@
+import { Hono } from "hono";
+import { HttpError } from "../../shared/http/http-error.js";
+import { idParam, validate } from "../../shared/http/validate.js";
+import { causeListQuery, pdfQuery } from "./cause-lists.schemas.js";
+import { getCourtCauseList } from "./cause-lists.service.js";
+import { downloadCauseListPdf } from "./ecourts.client.js";
+
+/** Mounted at /api. */
+export const causeListsRoutes = new Hono()
+  /** Every list a court published for a date, per bench. */
+  .get("/courts/:id/cause-list", validate("param", idParam), validate("query", causeListQuery), async (c) =>
+    c.json(await getCourtCauseList(c.req.valid("param").id, c.req.valid("query").date)),
+  )
+  /** One list's PDF (use the pdfPath from the cause-list response). */
+  .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
+    const { date, filename, ...bench } = c.req.valid("query");
+    const result = await downloadCauseListPdf(bench, date, filename);
+    if (!result.ok) throw new HttpError(502, result.message);
+    return c.body(result.pdf as Uint8Array<ArrayBuffer>, 200, {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="causelist_${bench.state}_${bench.court}_${date}.pdf"`,
+    });
+  });
