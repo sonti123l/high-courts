@@ -9,5 +9,7 @@ export function env(key: string): string | undefined {
 export const config = {
     port: Number(env("PORT") ?? 4000),
     /** Origins allowed to call the API (comma-separated in .env). */
-    frontendOrigins: (env("FRONTEND_ORIGIN") ?? "http://localhost:3000").split(",").map((o) => o.trim()),
+    frontendOrigins: (env("FRONTEND_ORIGIN") ?? "http://localhost:3000").split(",")
+        .map((o) => o.trim().replace(/\/+$/, ""))
+        .filter(Boolean),
 };
