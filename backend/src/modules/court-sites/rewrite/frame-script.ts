@@ -2,7 +2,8 @@
  * Script injected into every framed court page. It keeps the page working inside the mirror:
  *   - links / forms / AJAX to the court's site are sent through the mirror;
  *   - PDFs are handed to the app (Chrome shows no PDFs in a sandboxed frame);
- *   - links to other websites open in a new tab.
+ *   - links to other websites open in a new tab;
+ *   - the app is told as soon as the page can be shown (it need not wait for every image).
  * It runs in the court page, so it is plain ES5 in a string.
  */
 export function frameScript(courtId: number, sites: string[]) {
@@ -64,5 +65,9 @@ export function frameScript(courtId: number, sites: string[]) {
       return f0.call(this, input, init);
     };
   }
+  // The page's content is there: the app can drop its loading skeleton (images may still be coming).
+  function ready() { parent.postMessage({ type: "court-frame:ready" }, "*"); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
+  else ready();
 })();`;
 }

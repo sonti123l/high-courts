@@ -3,9 +3,9 @@ import { ArrowLeft, ExternalLink, Loader2, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mirroredPageUrl } from "./api";
 import { FrameSkeleton } from "./FrameSkeleton";
-import { useFramePdf } from "./useFramePdf";
+import { useFrameMessages } from "./useFrameMessages";
 
-/** Slow court sites: never leave the loading overlay up for ever. */
+/** The page normally reports "ready" (useFrameMessages) well before this; never leave the skeleton up for ever. */
 const LOADING_TIMEOUT_MS = 20_000;
 const toolButton =
   "inline-flex size-8 items-center justify-center rounded-lg border text-muted-foreground transition hover:bg-muted hover:text-foreground";
@@ -20,7 +20,7 @@ export function CourtFrame({ courtId, title, link }: { courtId: number; title: s
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const stopLoading = useCallback(() => setLoading(false), []);
-  const { pdf, setPdf } = useFramePdf(frame, stopLoading);
+  const { pdf, setPdf } = useFrameMessages(frame, stopLoading);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reloadKey and link.url restart loading
   useEffect(() => {
