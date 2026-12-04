@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 
-// Vercel runs the exported app itself; locally (pnpm dev / pnpm start) it listens on PORT.
+// Local entry point (pnpm dev / pnpm start): listens on PORT. On Vercel, src/app.ts is the entry.
 export default app;
 
 if (!env.isVercel) {
