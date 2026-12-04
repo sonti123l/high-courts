@@ -1,5 +1,6 @@
 import { HttpError } from "../../shared/http/http-error.js";
 import { allowedSites } from "./allowed-sites.js";
+import { cacheControlFor } from "./cache-policy.js";
 import { isCourtUrl, mirrorPath, parseMirrorPath } from "./mirror-path.js";
 import { decodeText } from "./rewrite/decode.js";
 import { rewriteAbsoluteUrls, rewriteHtml } from "./rewrite/html.js";
@@ -89,5 +90,8 @@ export async function proxyCourtSite(path: string, req: ProxyRequest): Promise<P
     const value = up.headers.get(name);
     if (value) headers[name] = value;
   }
-  return redirectResponse(target, up, req.method, headers) ?? contentResponse(target, up, req, raw, headers);
+  const response = redirectResponse(target, up, req.method, headers) ?? contentResponse(target, up, req, raw, headers);
+  const cacheControl = cacheControlFor(req.method, up, (up.headers.get("content-type") ?? "").toLowerCase());
+  if (cacheControl) response.headers["cache-control"] = cacheControl;
+  return response;
 }

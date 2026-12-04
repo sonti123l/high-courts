@@ -1,19 +1,37 @@
+import type { Dispatcher } from "undici";
 import { HttpError } from "../../../shared/http/http-error.js";
 import { fetchDirect } from "./fetch-direct.js";
 import { fetchInBrowser } from "./fetch-in-browser.js";
 import { isRepairableTlsError, repairedAgent } from "./tls-repair/index.js";
-import type { ProxyRequest, Upstream } from "./types.js";
+import { hasBody, type ProxyRequest, type Upstream } from "./types.js";
 
 export type { ProxyRequest, Upstream } from "./types.js";
 
 /** How each site was last reached, so the next request goes straight there. */
 const route = new Map<string, "repaired" | "browser">();
 
+/** Brief network glitches (some court sites' DNS drops queries now and then): worth one retry. */
+const TRANSIENT = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNRESET", "EPIPE", "UND_ERR_SOCKET"]);
+const RETRY_DELAY_MS = 300;
+
+const codeOf = (error: unknown) => (error as { cause?: { code?: string } } | undefined)?.cause?.code ?? "";
+
+/** fetchDirect, retried once after a glitch. Only for requests without a body: a form is never sent twice. */
+async function fetchDirectWithRetry(url: URL, req: ProxyRequest, dispatcher?: Dispatcher): Promise<Upstream> {
+  try {
+    return await fetchDirect(url, req, dispatcher);
+  } catch (error) {
+    if (hasBody(req.method) || !TRANSIENT.has(codeOf(error))) throw error;
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    return fetchDirect(url, req, dispatcher);
+  }
+}
+
 const reasonOf = (error: unknown) =>
   error instanceof Error ? ((error.cause as Error | undefined)?.message ?? error.message) : String(error);
 
 async function viaRepairedTls(url: URL, req: ProxyRequest): Promise<Upstream> {
-  return fetchDirect(url, req, await repairedAgent(url));
+  return fetchDirectWithRetry(url, req, await repairedAgent(url));
 }
 
 /** Last resort, for sites Node cannot talk to at all. Needs a local Chrome (not available on Vercel). */
@@ -37,7 +55,7 @@ export async function fetchFromCourtSite(url: URL, req: ProxyRequest): Promise<U
 
   let reason: string;
   try {
-    return await fetchDirect(url, req);
+    return await fetchDirectWithRetry(url, req);
   } catch (error) {
     reason = reasonOf(error);
     if (isRepairableTlsError(error)) {

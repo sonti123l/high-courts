@@ -12,6 +12,7 @@ API under one path per court website:
 | `court-sites.service.ts` | one request: check the site is allowed → fetch → rewrite → respond                                       |
 | `mirror-path.ts`         | real URL ⇄ mirror path, and "is this one of the court's sites?"                                          |
 | `allowed-sites.ts`       | which sites a court's pages may come from (its display board / roster hosts)                             |
+| `cache-policy.ts`        | which answers Vercel's CDN may cache (stylesheets, scripts, images, fonts — never pages or data)         |
 | `upstream/`              | fetching from the court: plain `fetch`, then a repaired TLS connection, then headless Chrome (see below) |
 | `rewrite/`               | making the page work under the mirror: URL rewriting, the in-page script, PDFs                           |
 
