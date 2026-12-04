@@ -61,4 +61,7 @@ Two Vercel projects from this repo:
 | backend  | `backend`      | `DATABASE_URL` (pooled), `ADMIN_API_KEY`, `FRONTEND_ORIGIN` = the frontend's URL |
 | frontend | `frontend`     | `VITE_API_BASE_URL` = the backend's URL                                          |
 
+Both projects run in Vercel's Mumbai region (`regions` in each `vercel.json`): several High Court
+sites refuse connections from outside India.
+
 Run `pnpm db:migrate` against the production database before deploying a schema change.

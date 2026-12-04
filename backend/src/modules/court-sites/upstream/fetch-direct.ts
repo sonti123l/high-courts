@@ -1,17 +1,21 @@
+import { type Dispatcher, fetch } from "undici";
 import { cookieHeader, storeCookies } from "./cookie-jar.js";
 import { FORWARD_HEADERS, hasBody, type ProxyRequest, type Upstream } from "./types.js";
 
 const TIMEOUT_MS = 45_000;
 
-/** Plain server-side fetch. Redirects go back to the browser (rewritten), so relative URLs keep resolving. */
-export async function fetchDirect(url: URL, req: ProxyRequest): Promise<Upstream> {
-  const headers = new Headers();
+/**
+ * Plain server-side fetch. Redirects go back to the browser (rewritten), so relative URLs keep resolving.
+ * `dispatcher` is the connection pool to use: the default one, or one from tls-repair.
+ */
+export async function fetchDirect(url: URL, req: ProxyRequest, dispatcher?: Dispatcher): Promise<Upstream> {
+  const headers: Record<string, string> = {};
   for (const name of FORWARD_HEADERS) {
     const value = req.headers.get(name);
-    if (value) headers.set(name, value);
+    if (value) headers[name] = value;
   }
   const cookie = cookieHeader(url);
-  if (cookie) headers.set("cookie", cookie);
+  if (cookie) headers.cookie = cookie;
 
   const res = await fetch(url, {
     method: req.method,
@@ -19,7 +23,9 @@ export async function fetchDirect(url: URL, req: ProxyRequest): Promise<Upstream
     body: hasBody(req.method) ? req.body : undefined,
     redirect: "manual",
     signal: AbortSignal.timeout(TIMEOUT_MS),
+    dispatcher,
   });
-  storeCookies(url, res);
-  return { status: res.status, headers: res.headers, body: new Uint8Array(await res.arrayBuffer()) };
+  const resHeaders = new Headers([...res.headers]);
+  storeCookies(url, resHeaders);
+  return { status: res.status, headers: resHeaders, body: new Uint8Array(await res.arrayBuffer()) };
 }
