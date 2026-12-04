@@ -1,33 +1,56 @@
 import { HttpError } from "../../../shared/http/http-error.js";
 import { fetchDirect } from "./fetch-direct.js";
 import { fetchInBrowser } from "./fetch-in-browser.js";
+import { isRepairableTlsError, repairedAgent } from "./tls-repair/index.js";
 import type { ProxyRequest, Upstream } from "./types.js";
 
 export type { ProxyRequest, Upstream } from "./types.js";
 
-/** Origins where a direct fetch failed once: go straight to the browser next time. */
-const browserOnly = new Set<string>();
+/** How each site was last reached, so the next request goes straight there. */
+const route = new Map<string, "repaired" | "browser">();
 
 const reasonOf = (error: unknown) =>
   error instanceof Error ? ((error.cause as Error | undefined)?.message ?? error.message) : String(error);
 
-async function viaBrowser(url: URL, req: ProxyRequest, reason?: string): Promise<Upstream> {
+async function viaRepairedTls(url: URL, req: ProxyRequest): Promise<Upstream> {
+  return fetchDirect(url, req, await repairedAgent(url));
+}
+
+/** Last resort, for sites Node cannot talk to at all. Needs a local Chrome (not available on Vercel). */
+async function viaBrowser(url: URL, req: ProxyRequest, reason: string): Promise<Upstream> {
   try {
     return await fetchInBrowser(url, req);
   } catch (error) {
     console.error(`[court-sites] browser fetch failed for ${url.href}:`, reasonOf(error));
-    throw new HttpError(502, `Could not open ${url.hostname}${reason ? `: ${reason}` : ""}`);
+    throw new HttpError(502, `Could not open ${url.hostname}: ${reason}`);
   }
 }
 
-/** Fetches from the court's site: directly, falling back to headless Chrome (and remembering that). */
+/**
+ * Fetches from the court's site: directly; if its TLS setup is one browsers tolerate, with a
+ * repaired connection (see tls-repair); failing that, through headless Chrome.
+ */
 export async function fetchFromCourtSite(url: URL, req: ProxyRequest): Promise<Upstream> {
-  if (browserOnly.has(url.origin)) return viaBrowser(url, req);
+  const known = route.get(url.origin);
+  if (known === "repaired") return viaRepairedTls(url, req);
+  if (known === "browser") return viaBrowser(url, req, "the site is not reachable from the server");
+
+  let reason: string;
   try {
     return await fetchDirect(url, req);
   } catch (error) {
-    const upstream = await viaBrowser(url, req, reasonOf(error));
-    browserOnly.add(url.origin);
-    return upstream;
+    reason = reasonOf(error);
+    if (isRepairableTlsError(error)) {
+      try {
+        const upstream = await viaRepairedTls(url, req);
+        route.set(url.origin, "repaired");
+        return upstream;
+      } catch (retryError) {
+        reason = reasonOf(retryError);
+      }
+    }
   }
+  const upstream = await viaBrowser(url, req, reason);
+  route.set(url.origin, "browser");
+  return upstream;
 }
