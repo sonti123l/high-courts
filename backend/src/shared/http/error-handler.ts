@@ -26,6 +26,11 @@ function fromPostgres(error: unknown): HttpError | undefined {
 /** Every error leaves the API as `{ error: "message" }`. */
 export const errorHandler: ErrorHandler = (error, c) => {
   const http = error instanceof HttpError ? error : fromPostgres(error);
+  if (http?.retryAfterSeconds !== undefined) {
+    const retryAfterSeconds = Math.max(1, Math.ceil(http.retryAfterSeconds));
+    c.header("Retry-After", String(retryAfterSeconds));
+    return c.json({ error: http.message, retryAfterSeconds }, http.status);
+  }
   if (http) return c.json({ error: http.message }, http.status);
   console.error(error);
   return c.json({ error: "Something went wrong on the server" }, 500);

@@ -1,0 +1,80 @@
+import type { Court } from "@highcourts/shared";
+import { useEffect } from "react";
+import { type CaseQuery, queryKeyOf, sameQuery } from "./api";
+import { CaseResultView } from "./components/CaseResultView";
+import { CaseSearchForm } from "./components/CaseSearchForm";
+import { RecentSearches } from "./components/RecentSearches";
+import { SearchOutcome } from "./components/SearchOutcome";
+import { SearchProgress } from "./components/SearchProgress";
+import { useCaseSearch } from "./hooks/useCaseSearch";
+import { useCaseTypes } from "./hooks/useCaseTypes";
+import { useRecentSearches } from "./hooks/useRecentSearches";
+import { caseLabel } from "./lib/case-label";
+
+interface Props {
+  court: Court;
+  /** The case named in the page URL, if any. */
+  query: CaseQuery | null;
+  /** Puts a case in the URL, which runs its search (see the effect below). */
+  onQuery: (query: CaseQuery) => void;
+}
+
+/** The "Case status" tab of a court: search eCourts by case number, then read the case. */
+export function CaseStatusTab({ court, query, onQuery }: Props) {
+  const { state, search, cancel } = useCaseSearch();
+  const recent = useRecentSearches(court.id);
+  const shown = state.status === "idle" ? query : state.query;
+  const types = useCaseTypes(shown?.benchId ?? court.benches[0].id).state;
+  const label = shown ? caseLabel(shown, types.status === "ready" ? types.types : undefined) : "";
+
+  // The URL decides what is shown: a case put there by the form, a recent chip, the back button
+  // or a shared link is searched. Keyed on the values, not the object, which is new every render.
+  const key = query ? queryKeyOf(query) : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the case in the URL changes
+  useEffect(() => {
+    if (query) search(query);
+    else cancel();
+  }, [key]);
+
+  // Every case found is remembered for one-click repeat.
+  const { add } = recent;
+  useEffect(() => {
+    if (state.status === "found") add(state.query, state.result);
+  }, [state, add]);
+
+  // Searching the case already in the URL would not change the URL, so search it directly, and
+  // ask eCourts afresh: searching the same case again means "is there anything new?".
+  const runSearch = (q: CaseQuery) => (query && sameQuery(q, query) ? search(q, { refresh: true }) : onQuery(q));
+  const searching = state.status === "loading";
+  // The case on screen: the one found, or the one being refreshed.
+  const found = state.status === "found" ? state : state.status === "loading" ? state.previous : undefined;
+
+  return (
+    // One scroll for the whole tab: the form scrolls away and the case gets the screen, while
+    // the case's section bar (and an open order, on wide screens) stays pinned.
+    <div className="-mx-3 -mb-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 sm:-mx-4 sm:-mb-4 sm:px-4 sm:pb-4">
+      <div className="mb-3 shrink-0">
+        <CaseSearchForm court={court} query={query} searching={searching} onSearch={runSearch} />
+        <RecentSearches items={recent.items} current={shown} onPick={runSearch} onRemove={recent.remove} />
+      </div>
+      <div className="flex min-h-[18rem] flex-1 flex-col">
+        {found ? (
+          <CaseResultView
+            // A different case starts with its first match and no order open; a refresh keeps them.
+            key={queryKeyOf(found.query)}
+            result={found.result}
+            fetchedAt={found.fetchedAt}
+            notice={found.notice}
+            refreshing={searching}
+            refreshError={found.refreshError}
+            onRefresh={() => search(found.query, { refresh: true })}
+          />
+        ) : state.status === "loading" ? (
+          <SearchProgress label={label} startedAt={state.startedAt} queue={state.queue} onCancel={cancel} />
+        ) : state.status !== "found" ? (
+          <SearchOutcome state={state} label={label} courtName={court.name} onRetry={() => shown && search(shown)} />
+        ) : null}
+      </div>
+    </div>
+  );
+}

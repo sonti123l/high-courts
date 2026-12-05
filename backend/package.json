@@ -13,7 +13,7 @@
     "db:seed": "tsx src/db/seed/index.ts",
     "db:studio": "drizzle-kit studio",
     "search": "tsx src/automation/cli.ts",
-    "ocr": "tsx src/automation/ocr/cli.ts",
+    "ocr": "tsx src/shared/ocr/cli.ts",
     "audit:sites": "tsx src/modules/court-sites/audit/cli.ts"
   },
   "dependencies": {
