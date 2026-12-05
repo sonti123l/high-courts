@@ -32,15 +32,32 @@ async function seedHighCourts(tx: Tx) {
 
 async function seedBenches(tx: Tx) {
   const rows = seedCourts.flatMap((court) =>
-    court.benches.map((bench, position) => ({ highCourtId: court.id, ...bench, position })),
+    court.benches.map((bench, position) => ({
+      highCourtId: court.id,
+      name: bench.name,
+      ecourtsUrl: "ecourtsUrl" in bench ? bench.ecourtsUrl : null,
+      fallbackCauseListUrl: "ecourtsUrl" in bench ? (bench.fallbackCauseListUrl ?? null) : null,
+      site: "site" in bench ? bench.site : null,
+      siteUrl: "site" in bench ? bench.siteUrl : null,
+      siteCode: "site" in bench ? (bench.siteCode ?? null) : null,
+      position,
+    })),
   );
   if (rows.length === 0) return 0;
+  // Matched by court and name: an official-site bench has no eCourts URL to match on.
   await tx
     .insert(benches)
     .values(rows)
     .onConflictDoUpdate({
-      target: benches.ecourtsUrl,
-      set: { highCourtId: sql`excluded.high_court_id`, name: sql`excluded.name`, position: sql`excluded.position` },
+      target: [benches.highCourtId, benches.name],
+      set: {
+        ecourtsUrl: sql`excluded.ecourts_url`,
+        position: sql`excluded.position`,
+        fallbackCauseListUrl: sql`excluded.fallback_cause_list_url`,
+        site: sql`excluded.site`,
+        siteUrl: sql`excluded.site_url`,
+        siteCode: sql`excluded.site_code`,
+      },
     });
   return rows.length;
 }

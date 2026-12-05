@@ -3,6 +3,8 @@ export interface ProxyRequest {
   method: string;
   body?: ArrayBuffer;
   headers: Headers;
+  /** How long to wait for the site (direct fetches): for the rare answer that is slow to build. */
+  timeoutMs?: number;
 }
 
 /** The court site's answer. */

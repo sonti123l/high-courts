@@ -10,20 +10,22 @@ interface Props {
 }
 
 /**
- * One case as eCourts shows it: the case number and parties from eCourts' search answer, the
- * bench from the page's heading, then every section of the page in eCourts' order.
+ * One case as its source shows it: the case number and parties from the search answer, the
+ * bench from the page's heading, then every section of the page in the source's order.
  */
 export function CaseView({ record, activeKey, onView }: Props) {
-  const idOf = (index: number) => `case-${record.cnr}-${index}`;
+  const idOf = (index: number) => `case-${(record.cnr || record.caseNumber).replace(/\W+/g, "-")}-${index}`;
   return (
     // a container: with an order open beside it the case is narrow, so its grids follow its own width
     <div className="@container">
       <header className="mb-3 rounded-2xl border bg-background p-5 shadow-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="font-semibold text-xl tracking-tight">{record.caseNumber}</h2>
-          <span className="font-mono text-muted-foreground text-xs" title="CNR">
-            {record.cnr}
-          </span>
+          {record.cnr && (
+            <span className="font-mono text-muted-foreground text-xs" title="CNR">
+              {record.cnr}
+            </span>
+          )}
         </div>
         <p className="mt-0.5 text-muted-foreground text-xs">{record.benchName}</p>
         {record.title && <p className="mt-2 text-sm leading-relaxed">{record.title}</p>}

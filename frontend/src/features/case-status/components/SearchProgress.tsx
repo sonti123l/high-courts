@@ -1,6 +1,7 @@
 import { Hourglass, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { QueuePlace } from "../api";
+import { type CaseSource, capitalised } from "../lib/case-source";
 
 /** Seconds since `startedAt`, ticking once a second. */
 function useElapsed(startedAt: number) {
@@ -17,17 +18,19 @@ const roughly = (seconds: number) =>
   seconds < 60 ? `about ${Math.max(5, Math.round(seconds / 5) * 5)} s` : `about ${Math.round(seconds / 60)} min`;
 
 /**
- * Shown while the backend works through eCourts (session, CAPTCHA, search, case page), or while
- * the search waits its turn: eCourts takes searches at a limited pace, shared by everyone.
+ * Shown while the backend searches the source (on eCourts: session, CAPTCHA, search, case page),
+ * or while the search waits its turn: eCourts takes searches at a limited pace, shared by everyone.
  */
 export function SearchProgress({
   label,
+  source,
   startedAt,
   queue,
   onCancel,
 }: {
   /** e.g. "WP 1000/2024". */
   label: string;
+  source: CaseSource;
   startedAt: number;
   /** Set while the search waits in line. */
   queue?: QueuePlace;
@@ -67,11 +70,15 @@ export function SearchProgress({
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </span>
       <div>
-        <h2 className="font-semibold text-lg">Searching eCourts for {label}</h2>
+        <h2 className="font-semibold text-lg">
+          Searching {source.name} for {label}
+        </h2>
         <p className="mt-1 max-w-md text-muted-foreground text-sm">
           {slow
-            ? "eCourts is slow right now. Still trying…"
-            : "eCourts asks for a CAPTCHA first, which we solve for you. This usually takes 5–15 seconds."}
+            ? `${capitalised(source.name)} is slow right now. Still trying…`
+            : source.ecourts
+              ? "eCourts asks for a CAPTCHA first, which we solve for you. This usually takes 5–15 seconds."
+              : "This usually takes a few seconds."}
         </p>
       </div>
       <p className="text-muted-foreground text-xs tabular-nums" aria-live="off">

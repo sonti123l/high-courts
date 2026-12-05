@@ -1,6 +1,7 @@
 import { Clock, FileSearch, RotateCw, SearchX, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SearchState } from "../hooks/useCaseSearch";
+import { type CaseSource, capitalised } from "../lib/case-source";
 
 type Outcome = Extract<SearchState, { status: "idle" | "notFound" | "limited" | "error" }>;
 
@@ -29,13 +30,13 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export function SearchOutcome({
   state,
   label,
-  courtName,
+  source,
   onRetry,
 }: {
   state: Outcome;
   /** The case searched for, e.g. "WP 1000/2024". */
   label: string;
-  courtName: string;
+  source: CaseSource;
   onRetry: () => void;
 }) {
   const view = {
@@ -43,7 +44,7 @@ export function SearchOutcome({
       Icon: FileSearch,
       tone: "bg-muted text-muted-foreground",
       title: "Look up a case",
-      text: `Choose the case type and enter the case number and year to see its status, hearings and orders from ${courtName}'s eCourts records.`,
+      text: `Choose the case type and enter the case number and year to see its status, hearings and orders from ${source.name}.`,
       retry: false,
     },
     notFound: {
@@ -73,7 +74,7 @@ export function SearchOutcome({
     state.status === "idle"
       ? view.text
       : state.status === "notFound"
-        ? `eCourts has no ${label} for this bench. Check the case type, number and year.`
+        ? `${capitalised(source.name)} has no ${label}${source.ecourts ? " for this bench" : ""}. Check the case type, number and year.`
         : state.status === "limited"
           ? `${state.message} Searches you or others made before still open instantly. This search tries again by itself${left ? ` in ${clock(left)}` : ""}.`
           : state.message;
