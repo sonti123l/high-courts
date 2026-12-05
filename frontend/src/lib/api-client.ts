@@ -2,7 +2,13 @@
  * Low-level client for the backend API. Feature code calls its own `api.ts`, which uses this.
  * The backend's address is VITE_API_BASE_URL (frontend/.env).
  */
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000").replace(/\/$/, "");
+// Pages render on the server first (TanStack Start), where `window` does not exist,
+// so pick the address by build mode: `pnpm dev` → local backend, production build → deployed one.
+export const API_BASE_URL = (
+  (import.meta.env.DEV ? import.meta.env.VITE_LOCAL_API_BASE_URL : undefined) ??
+  import.meta.env.VITE_API_BASE_URL ??
+  "http://localhost:4000"
+).replace(/\/$/, "");
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -25,8 +31,9 @@ export async function errorFrom(res: Response): Promise<Error> {
 /** GET a JSON endpoint. */
 export async function getJson<T>(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
   let res: Response;
+  const url = `${API_BASE_URL}${path}`;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, { signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
     throw unreachable(error);
   }

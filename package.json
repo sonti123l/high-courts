@@ -20,7 +20,8 @@
     "db:generate": "pnpm --filter backend db:generate",
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:seed": "pnpm --filter backend db:seed",
-    "db:studio": "pnpm --filter backend db:studio"
+    "db:studio": "pnpm --filter backend db:studio",
+    "audit:sites": "pnpm --filter backend audit:sites"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10"

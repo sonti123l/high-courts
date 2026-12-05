@@ -39,3 +39,12 @@ export function pageOnOrigin(url: URL): Promise<Page> {
   }
   return session;
 }
+
+/** Closes the shared Chrome, if it was started, so scripts can exit. */
+export async function closeBrowser(): Promise<void> {
+  const running = browser;
+  browser = undefined;
+  sessions.clear();
+  const b = await running?.catch(() => undefined);
+  await b?.close();
+}
