@@ -378,6 +378,9 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Seat, Jodhpur",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=9&dist_cd=1&court_code=2&stateNm=Rajasthan",
+        // eCourts lists Jodhpur's PDFs but answers "CauseList is not available" for them (also on
+        // eCourts' own site, Dec 2026); the court's site serves the same lists.
+        fallbackCauseListUrl: "https://hcraj.nic.in/quick-causelist-jdp/",
       },
     ],
   },
@@ -431,16 +434,24 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://delhihighcourt.nic.in/web/cause-lists/cause-list",
     displayBoard: { url: "https://delhihighcourt.nic.in/app/physical-display-board" },
     roster: { url: "https://delhihighcourt.nic.in/web/judges-roster" },
-    benches: [], // no eCourts cause list yet
+    // Not on eCourts: cause lists and case status are read from the court's own site (official-sites/delhi).
+    benches: [
+      { name: "Delhi High Court", site: "delhi", siteUrl: "https://delhihighcourt.nic.in/web/cause-lists/cause-list" },
+    ],
   },
   {
     id: 24,
     name: "Madhya Pradesh High Court",
     stateCodes: ["mp"],
-    websiteCauseListUrl: null,
+    websiteCauseListUrl: "https://mphc.gov.in/causelist",
     displayBoard: { url: "https://mphc.gov.in/display-board" },
     roster: { url: "https://mphc.gov.in/judges-roster" },
-    benches: [], // no eCourts cause list yet
+    // Not on eCourts: read from the court's own site (official-sites/mp); siteCode is its branch number.
+    benches: [
+      { name: "Jabalpur", site: "mp", siteUrl: "https://mphc.gov.in/causelist", siteCode: "1" },
+      { name: "Indore", site: "mp", siteUrl: "https://mphc.gov.in/causelist", siteCode: "2" },
+      { name: "Gwalior", site: "mp", siteUrl: "https://mphc.gov.in/causelist", siteCode: "3" },
+    ],
   },
   {
     id: 25,
@@ -449,6 +460,8 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: null,
     displayBoard: { url: "https://new.phhc.gov.in/display-board" },
     roster: { url: "https://highcourtchd.gov.in/?mod=roster" },
-    benches: [], // no eCourts cause list yet
+    // Not on eCourts, and its site refuses requests from cloud servers (HTTP 403 from Vercel):
+    // not read from the app until the backend runs from an address the site accepts.
+    benches: [],
   },
 ];

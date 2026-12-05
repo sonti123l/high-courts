@@ -1,5 +1,6 @@
 import { Check, Copy, Link2, Loader2, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { CaseSource } from "../lib/case-source";
 
 /** "just now", "3 min ago", "2 h ago", re-rendered every half minute. */
 function useAgo(since: number) {
@@ -39,8 +40,10 @@ function CopyButton({ text, label, Icon }: { text: () => string; label: string; 
 }
 
 interface Props {
+  /** Empty when the source gives none (court sites). */
   cnr: string;
-  /** When eCourts gave this answer. */
+  source: CaseSource;
+  /** When the source gave this answer. */
   fetchedAt: number;
   /** Why an older answer is shown. */
   notice?: string;
@@ -49,14 +52,14 @@ interface Props {
   onRefresh: () => void;
 }
 
-/** When the case was read from eCourts, a way to read it again, and ways to share it. */
-export function ResultToolbar({ cnr, fetchedAt, notice, refreshing, refreshError, onRefresh }: Props) {
+/** When the case was read from its source, a way to read it again, and ways to share it. */
+export function ResultToolbar({ cnr, source, fetchedAt, notice, refreshing, refreshError, onRefresh }: Props) {
   const ago = useAgo(fetchedAt);
   return (
     <div className="mb-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-muted-foreground text-xs" aria-live="polite">
-          {refreshing ? "Checking eCourts for updates…" : `Checked on eCourts ${ago}`}
+          {refreshing ? `Checking ${source.name} for updates…` : `Checked on ${source.name} ${ago}`}
         </span>
         <button
           type="button"
@@ -68,11 +71,11 @@ export function ResultToolbar({ cnr, fetchedAt, notice, refreshing, refreshError
           Refresh
         </button>
         <CopyButton text={() => window.location.href} label="Copy link" Icon={Link2} />
-        <CopyButton text={() => cnr} label="Copy CNR" Icon={Copy} />
+        {cnr && <CopyButton text={() => cnr} label="Copy CNR" Icon={Copy} />}
       </div>
       {notice && !refreshError && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 text-xs">
-          {notice} Showing what eCourts said {ago}.
+          {notice} Showing what {source.name} said {ago}.
         </p>
       )}
       {refreshError && (

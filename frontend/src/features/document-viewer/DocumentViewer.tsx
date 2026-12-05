@@ -48,7 +48,12 @@ export function DocumentViewer({ doc, onClose }: { doc: OpenDocument; onClose?: 
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {state.status === "ready" && (
-            <a href={state.url} download={doc.fileName} className={iconButtonClass} title="Download PDF">
+            <a
+              href={state.url}
+              download={state.html ? doc.fileName.replace(/\.pdf$/, ".html") : doc.fileName}
+              className={iconButtonClass}
+              title={state.html ? "Download" : "Download PDF"}
+            >
               <Download className="size-4" />
             </a>
           )}
@@ -74,13 +79,15 @@ export function DocumentViewer({ doc, onClose }: { doc: OpenDocument; onClose?: 
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
             <AlertTriangle className="size-8 text-amber-600" />
             <p className="max-w-sm text-muted-foreground text-sm">{state.message}</p>
-            <button
-              type="button"
-              onClick={retry}
-              className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-1.5 text-sm hover:bg-muted"
-            >
-              <RotateCw className="size-3.5" /> Try again
-            </button>
+            {state.retryable && (
+              <button
+                type="button"
+                onClick={retry}
+                className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-1.5 text-sm hover:bg-muted"
+              >
+                <RotateCw className="size-3.5" /> Try again
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -89,6 +96,8 @@ export function DocumentViewer({ doc, onClose }: { doc: OpenDocument; onClose?: 
                 key={state.url}
                 src={state.url}
                 title={doc.title}
+                // A list page from the backend: no scripts, its own origin.
+                sandbox={state.html ? "" : undefined}
                 onLoad={() => setFrameLoaded(true)}
                 className={`size-full transition-opacity duration-300 ${frameLoaded ? "opacity-100" : "opacity-0"}`}
               />

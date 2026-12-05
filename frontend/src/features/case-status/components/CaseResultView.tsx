@@ -2,19 +2,21 @@ import type { CaseSearchResult } from "@highcourts/shared";
 import { type CSSProperties, useEffect, useState } from "react";
 import { DocumentViewer } from "../../document-viewer/DocumentViewer";
 import { caseOrderDocument } from "../../document-viewer/open-document";
+import type { CaseSource } from "../lib/case-source";
 import { CaseView } from "./CaseView";
 import type { ViewPdf } from "./case-page/TableBlock";
 import { ResultToolbar } from "./ResultToolbar";
 
 interface Props {
   result: CaseSearchResult;
-  /** When eCourts gave this answer. */
+  /** When the source gave this answer. */
   fetchedAt: number;
   /** Why an older answer is shown. */
   notice?: string;
   /** A refresh is running: the case stays on screen, slightly dimmed, until the new one arrives. */
   refreshing: boolean;
   refreshError?: string;
+  source: CaseSource;
   onRefresh: () => void;
 }
 
@@ -22,7 +24,7 @@ interface Props {
  * The case on the left; an order's PDF slides in on the right (full screen on small screens),
  * the same way cause lists open. Several matches (old and new numbering) get a picker on top.
  */
-export function CaseResultView({ result, fetchedAt, notice, refreshing, refreshError, onRefresh }: Props) {
+export function CaseResultView({ result, fetchedAt, notice, refreshing, refreshError, source, onRefresh }: Props) {
   const [index, setIndex] = useState(0);
   const [order, setOrder] = useState<ViewPdf | null>(null);
   const record = result.cases[Math.min(index, result.cases.length - 1)];
@@ -55,6 +57,7 @@ export function CaseResultView({ result, fetchedAt, notice, refreshing, refreshE
       <div className="min-w-0">
         <ResultToolbar
           cnr={record.cnr}
+          source={source}
           fetchedAt={fetchedAt}
           notice={notice}
           refreshing={refreshing}
@@ -65,7 +68,7 @@ export function CaseResultView({ result, fetchedAt, notice, refreshing, refreshE
           <div role="tablist" aria-label="Matching cases" className="mb-3 flex flex-wrap gap-2">
             {result.cases.map((c, i) => (
               <button
-                key={c.cnr}
+                key={c.cnr || c.caseNumber}
                 type="button"
                 role="tab"
                 aria-selected={i === index}

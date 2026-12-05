@@ -10,6 +10,7 @@ import { useCaseSearch } from "./hooks/useCaseSearch";
 import { useCaseTypes } from "./hooks/useCaseTypes";
 import { useRecentSearches } from "./hooks/useRecentSearches";
 import { caseLabel } from "./lib/case-label";
+import { caseSourceOf } from "./lib/case-source";
 
 interface Props {
   court: Court;
@@ -19,13 +20,14 @@ interface Props {
   onQuery: (query: CaseQuery) => void;
 }
 
-/** The "Case status" tab of a court: search eCourts by case number, then read the case. */
+/** The "Case status" tab of a court: search eCourts (or the court's own site) by case number, then read the case. */
 export function CaseStatusTab({ court, query, onQuery }: Props) {
   const { state, search, cancel } = useCaseSearch();
   const recent = useRecentSearches(court.id);
   const shown = state.status === "idle" ? query : state.query;
   const types = useCaseTypes(shown?.benchId ?? court.benches[0].id).state;
   const label = shown ? caseLabel(shown, types.status === "ready" ? types.types : undefined) : "";
+  const source = caseSourceOf(court, shown?.benchId);
 
   // The URL decides what is shown: a case put there by the form, a recent chip, the back button
   // or a shared link is searched. Keyed on the values, not the object, which is new every render.
@@ -43,7 +45,7 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
   }, [state, add]);
 
   // Searching the case already in the URL would not change the URL, so search it directly, and
-  // ask eCourts afresh: searching the same case again means "is there anything new?".
+  // ask the source afresh: searching the same case again means "is there anything new?".
   const runSearch = (q: CaseQuery) => (query && sameQuery(q, query) ? search(q, { refresh: true }) : onQuery(q));
   const searching = state.status === "loading";
   // The case on screen: the one found, or the one being refreshed.
@@ -67,12 +69,19 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
             notice={found.notice}
             refreshing={searching}
             refreshError={found.refreshError}
+            source={source}
             onRefresh={() => search(found.query, { refresh: true })}
           />
         ) : state.status === "loading" ? (
-          <SearchProgress label={label} startedAt={state.startedAt} queue={state.queue} onCancel={cancel} />
+          <SearchProgress
+            label={label}
+            source={source}
+            startedAt={state.startedAt}
+            queue={state.queue}
+            onCancel={cancel}
+          />
         ) : state.status !== "found" ? (
-          <SearchOutcome state={state} label={label} courtName={court.name} onRetry={() => shown && search(shown)} />
+          <SearchOutcome state={state} label={label} source={source} onRetry={() => shown && search(shown)} />
         ) : null}
       </div>
     </div>

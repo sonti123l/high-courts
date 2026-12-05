@@ -1,4 +1,5 @@
 import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
+import { findListByFilename } from "./ecourts.parser.js";
 
 /**
  * Talks to eCourts' High Court services. Pressing GO on a bench's cause-list page posts
@@ -34,9 +35,11 @@ export async function queryCauseLists(bench: EcourtsBenchCodes, date: string) {
 /**
  * `unavailable`: eCourts answered that it has no such PDF (a real answer, seen on eCourts' own
  * site too, e.g. Rajasthan's Jodhpur bench lists files it then cannot open). Otherwise eCourts
- * could not be reached.
+ * could not be reached. `list`: the list's judges and type, as eCourts named them (to find it elsewhere).
  */
-export type PdfResult = { ok: true; pdf: Uint8Array } | { ok: false; unavailable: boolean; message: string };
+export type PdfResult =
+  | { ok: true; pdf: Uint8Array }
+  | { ok: false; unavailable: boolean; message: string; list?: { judges: string; listType: string } };
 
 const htmlToText = (html: string) =>
   html
@@ -57,7 +60,7 @@ export async function downloadCauseListPdf(
   let message = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const { cookie } = await queryCauseLists(bench, date);
+      const { cookie, text } = await queryCauseLists(bench, date);
       const res = await fetch(`${ECOURTS_CASES}/display_causelist.php?filename=${encodeURIComponent(filename)}`, {
         headers: cookie ? { Cookie: cookie } : {},
         signal: AbortSignal.timeout(PDF_TIMEOUT_MS),
@@ -65,7 +68,12 @@ export async function downloadCauseListPdf(
       if (!res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) {
         // "Not available" is a real answer, not a network hiccup: don't retry it.
         const reason = htmlToText(await res.text()) || `HTTP ${res.status}`;
-        return { ok: false, unavailable: true, message: `eCourts could not open this cause list: ${reason}` };
+        return {
+          ok: false,
+          unavailable: true,
+          message: `eCourts could not open this cause list: ${reason}`,
+          list: findListByFilename(text, filename),
+        };
       }
       let pdf = new Uint8Array(await res.arrayBuffer());
       // eCourts puts a UTF-8 byte-order mark before "%PDF": strip it so every viewer opens the file.
