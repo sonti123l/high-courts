@@ -7,6 +7,7 @@
 import type { AutomationInput, SearchKind } from "@highcourts/shared";
 import { closeDb } from "../db/client.js";
 import { getCourtSearch } from "../modules/court-searches/court-searches.service.js";
+import { closeOcrWorkers } from "../shared/ocr/worker-pool.js";
 import { runSearch } from "./run-search.js";
 
 async function main() {
@@ -39,4 +40,7 @@ main()
     console.error("Execution failed:", error);
     process.exitCode = 1;
   })
-  .finally(closeDb);
+  .finally(() => {
+    closeOcrWorkers();
+    return closeDb();
+  });

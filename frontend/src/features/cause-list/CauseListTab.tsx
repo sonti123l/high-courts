@@ -1,7 +1,6 @@
 import type { CauseListEntry, Court } from "@highcourts/shared";
 import { useCallback, useState } from "react";
 import { causeListDocument, type OpenDocument } from "../document-viewer/open-document";
-import { ComingSoonSearch } from "./components/ComingSoonSearch";
 import { DateNavigator } from "./components/DateNavigator";
 import { EntireListView } from "./components/EntireListView";
 import { ListModeTabs } from "./components/ListModeTabs";

@@ -22,19 +22,33 @@ export function unreachable(error: unknown): Error {
   );
 }
 
-/** Turns a non-2xx answer into an Error with the API's `{ error }` message. */
-export async function errorFrom(res: Response): Promise<Error> {
-  const body = await res.json().catch(() => null);
-  return new Error(body?.error ?? `Backend returned HTTP ${res.status}`);
+/** An error answer from the API: its `{ error }` message, HTTP status (404, 429…) and, for limits, when to retry. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+  }
 }
 
-/** GET a JSON endpoint. */
-export async function getJson<T>(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+/** Turns a non-2xx answer into an ApiError with the API's `{ error, retryAfterSeconds? }`. */
+export async function errorFrom(res: Response): Promise<ApiError> {
+  const body = await res.json().catch(() => null);
+  const retry = typeof body?.retryAfterSeconds === "number" ? body.retryAfterSeconds : undefined;
+  return new ApiError(body?.error ?? `Backend returned HTTP ${res.status}`, res.status, retry);
+}
+
+/** GET a JSON endpoint. Pass `signal` to make it cancellable; a cancelled request rejects with an AbortError. */
+export async function getJson<T>(path: string, timeoutMs = DEFAULT_TIMEOUT_MS, signal?: AbortSignal): Promise<T> {
   let res: Response;
   const url = `${API_BASE_URL}${path}`;
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   } catch (error) {
+    if (signal?.aborted) throw error;
     throw unreachable(error);
   }
   if (!res.ok) throw await errorFrom(res);
