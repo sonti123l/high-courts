@@ -31,7 +31,12 @@ export async function queryCauseLists(bench: EcourtsBenchCodes, date: string) {
   return { text: (await res.text()).replace(/^﻿/, ""), cookie };
 }
 
-export type PdfResult = { ok: true; pdf: Uint8Array } | { ok: false; message: string };
+/**
+ * `unavailable`: eCourts answered that it has no such PDF (a real answer, seen on eCourts' own
+ * site too, e.g. Rajasthan's Jodhpur bench lists files it then cannot open). Otherwise eCourts
+ * could not be reached.
+ */
+export type PdfResult = { ok: true; pdf: Uint8Array } | { ok: false; unavailable: boolean; message: string };
 
 const htmlToText = (html: string) =>
   html
@@ -60,7 +65,7 @@ export async function downloadCauseListPdf(
       if (!res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) {
         // "Not available" is a real answer, not a network hiccup: don't retry it.
         const reason = htmlToText(await res.text()) || `HTTP ${res.status}`;
-        return { ok: false, message: `eCourts could not open this cause list: ${reason}` };
+        return { ok: false, unavailable: true, message: `eCourts could not open this cause list: ${reason}` };
       }
       let pdf = new Uint8Array(await res.arrayBuffer());
       // eCourts puts a UTF-8 byte-order mark before "%PDF": strip it so every viewer opens the file.
@@ -70,5 +75,5 @@ export async function downloadCauseListPdf(
       message = `Could not reach eCourts: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
-  return { ok: false, message };
+  return { ok: false, unavailable: false, message };
 }

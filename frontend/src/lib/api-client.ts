@@ -14,12 +14,14 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 
 /** A network failure (backend down, CORS refused, timeout) — not an error answer from the API. */
 export function unreachable(error: unknown): Error {
+  // The browser hides why a request failed. A server crash or a host timeout (Vercel's 504 has
+  // no CORS header) looks the same as CORS refusing or no connection, so the detail for
+  // developers goes to the console and the person sees what they can do.
+  console.error(`Request to ${API_BASE_URL} failed. Check the backend's logs, then FRONTEND_ORIGIN.`, error);
   if (error instanceof DOMException && error.name === "TimeoutError") {
-    return new Error(`The backend at ${API_BASE_URL} did not answer in time.`);
+    return new Error("The server is taking too long to answer. Please try again in a moment.");
   }
-  return new Error(
-    `Cannot reach the backend at ${API_BASE_URL}. It may be down, or it does not allow this site (CORS: FRONTEND_ORIGIN).`,
-  );
+  return new Error("Couldn't connect to the server. Check your internet connection and try again.");
 }
 
 /** An error answer from the API: its `{ error }` message, HTTP status (404, 429…) and, for limits, when to retry. */

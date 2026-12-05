@@ -1,4 +1,13 @@
-import { PSM } from "tesseract.js";
+/** Tesseract page-segmentation modes used here (its `tessedit_pageseg_mode` values). */
+export const PSM = {
+  AUTO: "3",
+  SINGLE_BLOCK: "6",
+  SINGLE_LINE: "7",
+  SINGLE_WORD: "8",
+  SPARSE_TEXT: "11",
+  RAW_LINE: "13",
+} as const;
+export type PSM = (typeof PSM)[keyof typeof PSM];
 
 export type OcrPreset = "auto" | "digits" | "alphanumeric" | "line" | "document";
 
