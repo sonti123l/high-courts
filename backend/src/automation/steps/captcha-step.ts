@@ -1,6 +1,6 @@
 import type { Step } from "@highcourts/shared";
 import type { Locator, Page } from "playwright";
-import { readImage } from "../ocr/read-image.js";
+import { readImage } from "../../shared/ocr/read-image.js";
 
 type CaptchaStep = Extract<Step, { action: "captcha" }>;
 

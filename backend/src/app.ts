@@ -5,6 +5,7 @@ import { logger } from "hono/logger";
 import { env } from "./config/env.js";
 import { db } from "./db/client.js";
 import { benchesRoutes } from "./modules/benches/benches.routes.js";
+import { caseStatusRoutes } from "./modules/case-status/case-status.routes.js";
 import { causeListsRoutes } from "./modules/cause-lists/cause-lists.routes.js";
 import { courtSearchesRoutes } from "./modules/court-searches/court-searches.routes.js";
 import { courtSitesRoutes } from "./modules/court-sites/court-sites.routes.js";
@@ -29,6 +30,7 @@ export const app = new Hono()
   .route("/api/courts", courtsRoutes)
   .route("/api/benches", benchesRoutes)
   .route("/api/court-searches", courtSearchesRoutes)
+  .route("/api/case-status", caseStatusRoutes)
   .route("/api", causeListsRoutes)
   .route("/api", courtSitesRoutes)
   .onError(errorHandler)

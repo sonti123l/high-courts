@@ -1,7 +1,8 @@
 import sharp from "sharp";
-import { createWorker, OEM, type PSM, type Worker } from "tesseract.js";
+import type { PSM, Worker } from "tesseract.js";
 import { type OcrAttempt, type OcrOptions, type OcrPreset, type OcrResult, PRESETS } from "./presets.js";
 import { buildVariants, type Variant } from "./variants.js";
+import { withWorker } from "./worker-pool.js";
 
 /**
  * Multi-pass OCR built on tesseract.js + sharp:
@@ -108,18 +109,15 @@ export async function readImage(image: string | Buffer = "captcha.png", options:
 
   const variants = await buildVariants(input, preset.singleLine);
   const ballot = new Ballot(expectedPattern);
-  const worker = await createWorker(options.lang ?? "eng", OEM.LSTM_ONLY);
-  let attempts: OcrAttempt[];
-  try {
+  // Parameters are set on every reading: the shared worker keeps the previous reading's.
+  const attempts: OcrAttempt[] = await withWorker(options.lang ?? "eng", async (worker) => {
     await worker.setParameters({
       tessedit_char_whitelist: whitelist,
       preserve_interword_spaces: "1",
       user_defined_dpi: "300",
     });
-    attempts = await recognizeAll(worker, variants, psmModes, compact, ballot, options);
-  } finally {
-    await worker.terminate();
-  }
+    return recognizeAll(worker, variants, psmModes, compact, ballot, options);
+  });
 
   const best = ballot.winner() ?? { variant: "none", psm: psmModes[0], text: "", confidence: 0 };
   return {

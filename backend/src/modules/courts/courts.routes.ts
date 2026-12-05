@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cacheCourtData } from "../../shared/http/cache-control.js";
 import { requireAdmin } from "../../shared/http/require-admin.js";
 import { idParam, validate } from "../../shared/http/validate.js";
 import { createCourt, updateCourt } from "./courts.schemas.js";
@@ -6,6 +7,7 @@ import { createCourtRow, deleteCourt, getCourt, listCourts, updateCourtRow } fro
 
 /** /api/courts — the High Courts and their links. */
 export const courtsRoutes = new Hono()
+  .use("*", cacheCourtData)
   .get("/", async (c) => c.json(await listCourts()))
   .get("/:id", validate("param", idParam), async (c) => c.json(await getCourt(c.req.valid("param").id)))
   .post("/", requireAdmin, validate("json", createCourt), async (c) =>

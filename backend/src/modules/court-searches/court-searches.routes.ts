@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cacheCourtData } from "../../shared/http/cache-control.js";
 import { requireAdmin } from "../../shared/http/require-admin.js";
 import { validate } from "../../shared/http/validate.js";
 import { courtIdParam, putCourtSearch as putBody } from "./court-searches.schemas.js";
@@ -6,6 +7,7 @@ import { deleteCourtSearch, getCourtSearch, listCourtSearches, putCourtSearch } 
 
 /** /api/court-searches — each court's Playwright search config. */
 export const courtSearchesRoutes = new Hono()
+  .use("*", cacheCourtData)
   .get("/", async (c) => c.json(await listCourtSearches()))
   .get("/:courtId", validate("param", courtIdParam), async (c) =>
     c.json(await getCourtSearch(c.req.valid("param").courtId)),
