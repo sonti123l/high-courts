@@ -4,13 +4,16 @@ import { idParam, validate } from "../../shared/http/validate.js";
 import { causeListQuery, pdfQuery } from "./cause-lists.schemas.js";
 import { getCourtCauseList } from "./cause-lists.service.js";
 import { downloadCauseListPdf } from "./ecourts.client.js";
+import { causeListCacheControl, PDF_CACHE_CONTROL } from "./freshness.js";
 
 /** Mounted at /api. */
 export const causeListsRoutes = new Hono()
   /** Every list a court published for a date, per bench. */
-  .get("/courts/:id/cause-list", validate("param", idParam), validate("query", causeListQuery), async (c) =>
-    c.json(await getCourtCauseList(c.req.valid("param").id, c.req.valid("query").date)),
-  )
+  .get("/courts/:id/cause-list", validate("param", idParam), validate("query", causeListQuery), async (c) => {
+    const list = await getCourtCauseList(c.req.valid("param").id, c.req.valid("query").date);
+    c.header("Cache-Control", causeListCacheControl(list));
+    return c.json(list);
+  })
   /** One list's PDF (use the pdfPath from the cause-list response). */
   .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
     const { date, filename, ...bench } = c.req.valid("query");
@@ -18,6 +21,7 @@ export const causeListsRoutes = new Hono()
     if (!result.ok) throw new HttpError(502, result.message);
     return c.body(result.pdf as Uint8Array<ArrayBuffer>, 200, {
       "Content-Type": "application/pdf",
+      "Cache-Control": PDF_CACHE_CONTROL,
       "Content-Disposition": `inline; filename="causelist_${bench.state}_${bench.court}_${date}.pdf"`,
     });
   });
