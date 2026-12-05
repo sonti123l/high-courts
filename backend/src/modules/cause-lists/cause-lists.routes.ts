@@ -18,7 +18,7 @@ export const causeListsRoutes = new Hono()
   .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
     const { date, filename, ...bench } = c.req.valid("query");
     const result = await downloadCauseListPdf(bench, date, filename);
-    if (!result.ok) throw new HttpError(502, result.message);
+    if (!result.ok) throw new HttpError(result.unavailable ? 404 : 502, result.message);
     return c.body(result.pdf as Uint8Array<ArrayBuffer>, 200, {
       "Content-Type": "application/pdf",
       "Cache-Control": PDF_CACHE_CONTROL,

@@ -1,4 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["bom1"]
+  "regions": ["bom1"],
+  "functions": {
+    "src/app.ts": {
+      "includeFiles": "../node_modules/.pnpm/{tesseract.js-core@*/node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm,@tesseract.js-data+eng@*/node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz}"
+    }
+  }
 }
