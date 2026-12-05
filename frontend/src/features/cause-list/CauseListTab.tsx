@@ -53,7 +53,7 @@ export function CauseListTab({ court }: { court: Court }) {
             onClose={onClose}
           />
         )}
-        {mode === "case" && (
+        {/* {mode === "case" && (
           <ComingSoonSearch
             title="Case wise cause list"
             description={`Find where a case is listed in ${court.name}'s cause list for the selected date.`}
@@ -74,7 +74,7 @@ export function CauseListTab({ court }: { court: Court }) {
               { label: "Advocate code", placeholder: "Enrolment / AOR code" },
             ]}
           />
-        )}
+        )} */}
       </div>
     </>
   );

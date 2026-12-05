@@ -15,8 +15,12 @@ export interface CauseListEntry {
 export interface BenchCauseList {
   bench: Bench;
   entries: CauseListEntry[];
-  /** Set when eCourts could not be read for this bench; the others still load. */
+  /** Set when eCourts could not be read for this bench and no saved copy exists; the others still load. */
   error?: string;
+  /** When these entries were read from eCourts (ISO time). They may come from the API's saved copy. */
+  fetchedAt?: string;
+  /** eCourts could not be read just now: these entries are the last saved copy, from fetchedAt. */
+  stale?: boolean;
 }
 
 /** GET /api/courts/:id/cause-list?date=DD-MM-YYYY */
