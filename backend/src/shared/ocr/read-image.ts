@@ -1,11 +1,10 @@
 import sharp from "sharp";
-import type { PSM, Worker } from "tesseract.js";
-import { type OcrAttempt, type OcrOptions, type OcrPreset, type OcrResult, PRESETS } from "./presets.js";
+import { type OcrEngine, withEngine } from "./engine.js";
+import { type OcrAttempt, type OcrOptions, type OcrPreset, type OcrResult, PRESETS, type PSM } from "./presets.js";
 import { buildVariants, type Variant } from "./variants.js";
-import { withWorker } from "./worker-pool.js";
 
 /**
- * Multi-pass OCR built on tesseract.js + sharp:
+ * Multi-pass OCR built on Tesseract (engine.ts) + sharp:
  *   1. preprocess the image into several variants (see variants.ts);
  *   2. run each through several page-segmentation modes;
  *   3. vote: identical readings add up their confidence, and readings matching
@@ -65,20 +64,20 @@ class Ballot {
 }
 
 /** Every variant × page-segmentation mode, until one reading is a confident match. */
-async function recognizeAll(
-  worker: Worker,
+function recognizeAll(
+  engine: OcrEngine,
   variants: Variant[],
   psmModes: PSM[],
   compact: boolean,
   ballot: Ballot,
   options: OcrOptions,
-): Promise<OcrAttempt[]> {
+): OcrAttempt[] {
   const attempts: OcrAttempt[] = [];
   const earlyExitConfidence = options.earlyExitConfidence ?? 85;
   for (const psm of psmModes) {
-    await worker.setParameters({ tessedit_pageseg_mode: psm });
+    engine.setParameters({ tessedit_pageseg_mode: psm });
     for (const variant of variants) {
-      const { data } = await worker.recognize(variant.image);
+      const data = engine.recognize(variant.image);
       const attempt = { variant: variant.name, psm, text: cleanText(data.text, compact), confidence: data.confidence };
       attempts.push(attempt);
       if (options.debug) {
@@ -109,14 +108,14 @@ export async function readImage(image: string | Buffer = "captcha.png", options:
 
   const variants = await buildVariants(input, preset.singleLine);
   const ballot = new Ballot(expectedPattern);
-  // Parameters are set on every reading: the shared worker keeps the previous reading's.
-  const attempts: OcrAttempt[] = await withWorker(options.lang ?? "eng", async (worker) => {
-    await worker.setParameters({
+  // Parameters are set on every reading: the shared engine keeps the previous reading's.
+  const attempts: OcrAttempt[] = await withEngine(options.lang ?? "eng", (engine) => {
+    engine.setParameters({
       tessedit_char_whitelist: whitelist,
       preserve_interword_spaces: "1",
       user_defined_dpi: "300",
     });
-    return recognizeAll(worker, variants, psmModes, compact, ballot, options);
+    return recognizeAll(engine, variants, psmModes, compact, ballot, options);
   });
 
   const best = ballot.winner() ?? { variant: "none", psm: psmModes[0], text: "", confidence: 0 };
