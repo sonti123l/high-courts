@@ -1,4 +1,5 @@
 import type { BenchCaseTypes, CaseSearchResponse } from "@highcourts/shared";
+import type { BenchRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
 import { getBench } from "../benches/benches.service.js";
 import { type EcourtsBenchCodes, parseEcourtsBenchUrl } from "../benches/ecourts-url.js";
@@ -10,9 +11,11 @@ import { fetchCase } from "./ecourts-fetch.js";
 import { readBudget } from "./queue/budget.js";
 import { enqueue, finish, usageOf } from "./queue/jobs.js";
 import { advance, type CaseFetcher } from "./queue/runner.js";
+import { siteCaseTypes, siteSearchCase } from "./site-search.js";
 
 /**
- * Case status by case number. eCourts takes only so many searches, so (see README.md):
+ * Case status by case number. Benches read from their court's own site go to site-search.ts.
+ * eCourts takes only so many searches, so (see README.md):
  * an answer is reused for an hour, searches for the same case share one eCourts search,
  * searches go out at a steady pace in the order they came, and each visitor has a limit.
  */
@@ -22,19 +25,28 @@ const VISITOR_ACTIVE = 3;
 const VISITOR_PER_HOUR = 30;
 const BENCH_CACHE_MS = 5 * 60_000;
 
-const benchCache = new Map<number, { codes: EcourtsBenchCodes; until: number }>();
+const benchCache = new Map<number, { row: BenchRow; until: number }>();
 
-/** A bench's eCourts codes; kept for a few minutes, as every search needs them. */
-export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
+/** A bench's row; kept for a few minutes, as every search needs it. */
+async function benchRow(benchId: number): Promise<BenchRow> {
   const hit = benchCache.get(benchId);
-  if (hit && hit.until > Date.now()) return hit.codes;
-  const codes = parseEcourtsBenchUrl((await getBench(benchId)).ecourtsUrl);
+  if (hit && hit.until > Date.now()) return hit.row;
+  const row = await getBench(benchId);
+  benchCache.set(benchId, { row, until: Date.now() + BENCH_CACHE_MS });
+  return row;
+}
+
+/** A bench's eCourts codes. */
+export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
+  const url = (await benchRow(benchId)).ecourtsUrl;
+  const codes = url ? parseEcourtsBenchUrl(url) : undefined;
   if (!codes) throw new HttpError(400, `Bench ${benchId} has no valid eCourts URL`);
-  benchCache.set(benchId, { codes, until: Date.now() + BENCH_CACHE_MS });
   return codes;
 }
 
 export async function getCaseTypes(benchId: number): Promise<BenchCaseTypes> {
+  const row = await benchRow(benchId);
+  if (row.site) return siteCaseTypes(row);
   const bench = await benchCodes(benchId);
   try {
     return { benchId, caseTypes: await fetchCaseTypes(bench) };
@@ -63,6 +75,9 @@ export async function searchCase(
   { refresh, client }: { refresh: boolean; client: string },
   fetcher: CaseFetcher = ecourtsFetcher,
 ): Promise<CaseSearchResponse> {
+  const row = await benchRow(query.benchId);
+  if (row.site) return siteSearchCase(row, query, refresh);
+  if (!/^\d{1,5}$/.test(query.caseType)) throw new HttpError(400, "Invalid query — caseType: must be a case type code");
   const k = await caseKeyOf(query);
   // One round trip for all three (they run side by side on the pool).
   const [stored, budget, usage] = await Promise.all([readResult(keyOf(k)), readBudget(), usageOf(client)]);

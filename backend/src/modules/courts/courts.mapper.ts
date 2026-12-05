@@ -10,9 +10,13 @@ export function toCourt(court: HighCourtRow, benchRows: BenchRow[]): Court {
   const benches: Bench[] = [];
   const invalidBenches: string[] = [];
   for (const row of benchRows) {
-    const codes = parseEcourtsBenchUrl(row.ecourtsUrl);
-    if (codes) benches.push({ id: row.id, name: row.name, link: row.ecourtsUrl, ...codes });
-    else invalidBenches.push(row.name);
+    if (row.ecourtsUrl) {
+      const codes = parseEcourtsBenchUrl(row.ecourtsUrl);
+      if (codes) benches.push({ source: "ecourts", id: row.id, name: row.name, link: row.ecourtsUrl, ...codes });
+      else invalidBenches.push(row.name);
+    } else if (row.site && row.siteUrl) {
+      benches.push({ source: "site", id: row.id, name: row.name, link: row.siteUrl });
+    }
   }
   return {
     id: court.id,

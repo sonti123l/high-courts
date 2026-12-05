@@ -6,8 +6,12 @@ export const pdfApi = {
   /** Full URL of a PDF the backend serves (for "open in a new tab"). */
   url: (pdfPath: string) => apiUrl(pdfPath),
 
-  /** Downloads a PDF and returns a blob: URL for an <iframe>. The caller must revoke it. */
-  async blobUrl(pdfPath: string, signal: AbortSignal): Promise<string> {
+  /**
+   * Downloads a document and returns a blob: URL for an <iframe>; the caller must revoke it.
+   * Mostly PDFs; a few court sites give a cause list only as data, which the backend serves as an
+   * HTML page (`html: true`: shown in a sandboxed frame).
+   */
+  async blobUrl(pdfPath: string, signal: AbortSignal): Promise<{ url: string; html: boolean }> {
     let res: Response;
     try {
       res = await fetch(apiUrl(pdfPath), { signal: AbortSignal.any([signal, AbortSignal.timeout(PDF_TIMEOUT_MS)]) });
@@ -17,7 +21,8 @@ export const pdfApi = {
     }
     if (!res.ok) throw await errorFrom(res);
     const blob = await res.blob();
-    if (!blob.type.includes("pdf")) throw new Error("The backend did not return a PDF");
-    return URL.createObjectURL(blob);
+    const html = blob.type.includes("text/html");
+    if (!html && !blob.type.includes("pdf")) throw new Error("The backend did not return a PDF");
+    return { url: URL.createObjectURL(blob), html };
   },
 };

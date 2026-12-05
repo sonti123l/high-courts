@@ -58,7 +58,7 @@ export interface CaseSearchResult {
 
 /**
  * GET /api/case-status/search and GET /api/case-status/search/jobs/:jobId.
- * - done: the case, from eCourts just now or from an earlier search (`source: "cache"`);
+ * - done: the case, from eCourts or the court's own site just now, or from an earlier search (`source: "cache"`);
  *   `stale` says why an older answer is shown (eCourts limiting or not answering).
  * - queued: eCourts takes searches at a limited pace, so a search may wait its turn. Ask
  *   GET /search/jobs/:jobId every couple of seconds; stop asking and it is dropped.
@@ -70,7 +70,8 @@ export type CaseSearchResponse =
       result: CaseSearchResult;
       /** When eCourts gave this answer (ISO 8601). */
       fetchedAt: string;
-      source: "ecourts" | "cache";
+      /** Where this answer came from just now ("cache": stored from an earlier search). */
+      source: "ecourts" | "court-site" | "cache";
       stale?: { reason: string };
     }
   | {

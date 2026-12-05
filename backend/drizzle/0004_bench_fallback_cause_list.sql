@@ -1,0 +1,1 @@
+ALTER TABLE "benches" ADD COLUMN "fallback_cause_list_url" text;

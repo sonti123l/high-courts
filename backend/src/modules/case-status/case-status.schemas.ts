@@ -5,8 +5,8 @@ import { KEY_PATTERN } from "./case-key.js";
 /** GET /api/case-status/search */
 export const searchQuery = z.object({
   benchId: id,
-  /** A code from the bench's case types. */
-  caseType: z.string().regex(/^\d{1,5}$/, "must be a case type code"),
+  /** A code from the bench's case types: eCourts' are numbers, a court site's may be names ("W.P.(C)"). */
+  caseType: z.string().regex(/^[A-Za-z0-9 .()/&-]{1,40}$/, "must be a case type code"),
   caseNumber: z.string().regex(/^\d{1,7}$/, "must be digits only"),
   year: z
     .string()

@@ -1,0 +1,59 @@
+import type { BenchCaseTypes, CaseSearchResponse } from "@highcourts/shared";
+import type { BenchRow } from "../../db/schema/index.js";
+import { HttpError } from "../../shared/http/http-error.js";
+import { type CaseQuery, siteOf } from "../official-sites/index.js";
+import { answerFrom, NOT_FOUND, staleOr } from "./answers.js";
+import { isUsable, readResult, saveOutcome } from "./case-cache.js";
+import type { CaseKey } from "./case-key.js";
+import { keyOf } from "./case-key.js";
+
+/**
+ * Case status for a bench read from its court's own website (benches.site). Unlike eCourts,
+ * these sites have shown no search limit, so a search runs straight away, without the line;
+ * answers are stored and reused exactly as eCourts' are (case-cache.ts).
+ */
+
+const NOT_OFFERED = "Case status is not available for this court yet.";
+
+/** The stored-answer key: "site:<bench id>:-:…", which no eCourts key can equal. */
+const siteKey = (benchId: number, q: CaseQuery): CaseKey => ({
+  state: "site",
+  dist: String(benchId),
+  court: "-",
+  ...q,
+});
+
+export async function siteCaseTypes(row: BenchRow): Promise<BenchCaseTypes> {
+  const { site, bench } = siteOf(row);
+  if (!site.caseTypes) throw new HttpError(404, NOT_OFFERED);
+  try {
+    return { benchId: bench.id, caseTypes: await site.caseTypes(bench) };
+  } catch (error) {
+    throw new HttpError(502, `Could not read the court's website: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+export async function siteSearchCase(row: BenchRow, query: CaseQuery, refresh: boolean): Promise<CaseSearchResponse> {
+  const { site, bench } = siteOf(row);
+  if (!site.searchCase) throw new HttpError(404, NOT_OFFERED);
+  const k = siteKey(bench.id, query);
+  const stored = await readResult(keyOf(k));
+  if (stored && isUsable(stored, refresh)) return answerFrom(stored, "cache");
+
+  let cases: Awaited<ReturnType<NonNullable<typeof site.searchCase>>>;
+  try {
+    cases = await site.searchCase(bench, query);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(`[case-status] ${row.site} search failed for ${keyOf(k)}:`, reason);
+    return staleOr(stored, new HttpError(502, `The court's website did not answer: ${reason}`));
+  }
+  if (cases.length === 0) {
+    await saveOutcome(k, { kind: "not-found" });
+    // The site's search can miss a case it found before: that earlier answer is kept and shown.
+    return staleOr(stored, new HttpError(404, NOT_FOUND));
+  }
+  const result = { benchId: bench.id, cases };
+  await saveOutcome(k, { kind: "found", result, session: "" });
+  return { status: "done", result, fetchedAt: new Date().toISOString(), source: "court-site" };
+}

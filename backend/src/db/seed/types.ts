@@ -9,8 +9,13 @@ export interface SeedCourt {
   websiteCauseListUrl: string | null;
   displayBoard?: CourtLink;
   roster?: CourtLink;
-  benches: { name: string; ecourtsUrl: string }[];
+  benches: SeedBench[];
 }
+
+/** A bench read from eCourts, or from the court's own site (fields: see the benches schema). */
+export type SeedBench =
+  | { name: string; ecourtsUrl: string; fallbackCauseListUrl?: string }
+  | { name: string; site: string; siteUrl: string; siteCode?: string };
 
 /** Shape of one file in data/court-searches/. */
 export interface CourtSearchSeed {

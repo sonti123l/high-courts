@@ -5,8 +5,9 @@ export interface CourtLink {
   note?: string;
 }
 
-/** One bench's eCourts cause-list page. eCourts identifies a bench by state, district and court code. */
-export interface Bench {
+/** A bench read from eCourts. eCourts identifies a bench by state, district and court code. */
+export interface EcourtsBench {
+  source: "ecourts";
   id: number;
   /** e.g. "Principal Bench", "Madurai Bench". */
   name: string;
@@ -17,19 +18,30 @@ export interface Bench {
   link: string;
 }
 
+/** A bench read from the court's own website (for courts eCourts does not cover, e.g. Delhi). */
+export interface SiteBench {
+  source: "site";
+  id: number;
+  name: string;
+  /** The court's own cause-list page. */
+  link: string;
+}
+
+export type Bench = EcourtsBench | SiteBench;
+
 /** A High Court as GET /api/courts returns it. */
 export interface Court {
   id: number;
   name: string;
   /** Map ids (@svg-maps/india) of the states and UTs this court covers, e.g. ["tn", "py"]. */
   stateCodes: string[];
-  /** False when the court has no eCourts bench yet. */
+  /** False when the court has no bench set up yet (neither on eCourts nor from its own site). */
   hasCauseList: boolean;
   benches: Bench[];
   /** The court's own cause-list page (where case / advocate searches start). */
   websiteCauseList: CourtLink | null;
   displayBoard: CourtLink | null;
   roster: CourtLink | null;
-  /** Names of benches whose stored URL is not a valid eCourts bench page. */
+  /** Names of benches whose stored eCourts URL is not a valid eCourts bench page. */
   invalidBenches: string[];
 }

@@ -23,9 +23,10 @@ function CountBadge({ bench }: { bench: BenchCauseList }) {
   );
 }
 
-/** Sticky bench row: the whole row toggles the section; the link icon opens the bench on eCourts. */
+/** Sticky bench row: the whole row toggles the section; the link icon opens the bench's source page. */
 export function BenchHeader({ bench, open, viewing, onToggle }: Props) {
-  const { name, court, link } = bench.bench;
+  const { name, link } = bench.bench;
+  const where = bench.bench.source === "site" ? "the court's website" : "eCourts";
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a larger click target for the button inside, which handles the keyboard
     <div
@@ -46,7 +47,9 @@ export function BenchHeader({ bench, open, viewing, onToggle }: Props) {
         />
         <span className="min-w-0">
           <span className="block truncate font-medium text-sm">{name}</span>
-          <span className="block text-muted-foreground text-xs">eCourts court code {court}</span>
+          <span className="block text-muted-foreground text-xs">
+            {bench.bench.source === "ecourts" ? `eCourts court code ${bench.bench.court}` : "From the court's website"}
+          </span>
         </span>
       </button>
       <a
@@ -54,8 +57,8 @@ export function BenchHeader({ bench, open, viewing, onToggle }: Props) {
         target="_blank"
         rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
-        title="Open this bench's cause-list page on eCourts"
-        aria-label={`Open ${name} on eCourts`}
+        title={`Open this bench's cause-list page on ${where}`}
+        aria-label={`Open ${name} on ${where}`}
         className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-background hover:text-foreground"
       >
         <ExternalLink className="size-3.5" />

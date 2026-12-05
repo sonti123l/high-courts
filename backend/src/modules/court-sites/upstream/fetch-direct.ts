@@ -22,7 +22,7 @@ export async function fetchDirect(url: URL, req: ProxyRequest, dispatcher?: Disp
     headers,
     body: hasBody(req.method) ? req.body : undefined,
     redirect: "manual",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(req.timeoutMs ?? TIMEOUT_MS),
     dispatcher,
   });
   const resHeaders = new Headers([...res.headers]);

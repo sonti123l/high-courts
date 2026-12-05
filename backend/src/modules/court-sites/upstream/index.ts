@@ -88,8 +88,10 @@ export async function fetchFromCourtSite(url: URL, req: ProxyRequest): Promise<U
   try {
     return known === "repaired" ? await viaRepairedTls(url, req) : await fetchInBrowser(url, req);
   } catch (error) {
-    // The site may have changed its setup: try every way again. Never for a form, which must not be sent twice.
-    if (hasBody(req.method)) throw unreachable(url, reasonOf(error));
+    // The site may have changed its setup: try every way again. Never for a form, which must not be sent twice,
+    // nor after a timeout: the site is slow, not set up differently, and would only be waited on twice.
+    if (hasBody(req.method) || (error as Error | undefined)?.name === "TimeoutError")
+      throw unreachable(url, reasonOf(error));
     await forgetRoute(url.origin);
     return findRoute(url, req);
   }

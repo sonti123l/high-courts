@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { HttpError } from "../../shared/http/http-error.js";
 import { idParam, validate } from "../../shared/http/validate.js";
+import { causeListPdf } from "./cause-list-pdf.js";
 import { causeListQuery, pdfQuery } from "./cause-lists.schemas.js";
 import { getCourtCauseList } from "./cause-lists.service.js";
-import { downloadCauseListPdf } from "./ecourts.client.js";
 import { causeListCacheControl, PDF_CACHE_CONTROL } from "./freshness.js";
 
 /** Mounted at /api. */
@@ -14,10 +14,10 @@ export const causeListsRoutes = new Hono()
     c.header("Cache-Control", causeListCacheControl(list));
     return c.json(list);
   })
-  /** One list's PDF (use the pdfPath from the cause-list response). */
+  /** One list's PDF (use the pdfPath from the cause-list response): from eCourts, else the court's own site. */
   .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
     const { date, filename, ...bench } = c.req.valid("query");
-    const result = await downloadCauseListPdf(bench, date, filename);
+    const result = await causeListPdf(bench, date, filename);
     if (!result.ok) throw new HttpError(result.unavailable ? 404 : 502, result.message);
     return c.body(result.pdf as Uint8Array<ArrayBuffer>, 200, {
       "Content-Type": "application/pdf",
