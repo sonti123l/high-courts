@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import { HttpError } from "../../shared/http/http-error.js";
+import { requireCron } from "../../shared/http/require-admin.js";
 import { idParam, validate } from "../../shared/http/validate.js";
 import { causeListPdf } from "./cause-list-pdf.js";
-import { causeListQuery, pdfQuery } from "./cause-lists.schemas.js";
+import { causeListQuery, pdfQuery, warmUpParam } from "./cause-lists.schemas.js";
 import { getCourtCauseList } from "./cause-lists.service.js";
 import { causeListCacheControl, PDF_CACHE_CONTROL } from "./freshness.js";
+import { warmUpCauseLists } from "./warm-up.js";
 
 /** Mounted at /api. */
 export const causeListsRoutes = new Hono()
@@ -24,4 +26,10 @@ export const causeListsRoutes = new Hono()
       "Cache-Control": PDF_CACHE_CONTROL,
       "Content-Disposition": `inline; filename="causelist_${bench.state}_${bench.court}_${date}.pdf"`,
     });
+  })
+  /** Vercel Cron (vercel.json): reads every bench's lists for the day before visitors ask. */
+  .get("/cause-lists/warm-up/:day", requireCron, validate("param", warmUpParam), async (c) => {
+    const report = await warmUpCauseLists(c.req.valid("param").day === "tomorrow" ? 1 : 0);
+    c.header("Cache-Control", "no-store");
+    return c.json(report);
   });

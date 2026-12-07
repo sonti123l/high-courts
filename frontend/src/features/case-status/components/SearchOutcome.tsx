@@ -1,4 +1,4 @@
-import { Clock, FileSearch, RotateCw, SearchX, TriangleAlert } from "lucide-react";
+import { Clock, ExternalLink, FileSearch, RotateCw, SearchX, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SearchState } from "../hooks/useCaseSearch";
 import { type CaseSource, capitalised } from "../lib/case-source";
@@ -86,6 +86,16 @@ export function SearchOutcome({
       </span>
       <h2 className="font-semibold text-lg">{view.title}</h2>
       <p className="max-w-md text-muted-foreground text-sm">{text}</p>
+      {view.retry && source.courtSearch && (
+        <a
+          href={source.courtSearch}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 text-sm underline underline-offset-2"
+        >
+          Search on the court's own website <ExternalLink className="size-3.5" />
+        </a>
+      )}
       {view.retry && (
         <button
           type="button"

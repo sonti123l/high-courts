@@ -20,6 +20,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=2&dist_cd=1&court_code=1&stateNm=Andhra%20Pradesh",
+        backup: { site: "andhra", siteUrl: "https://aphc.gov.in/Hcdbs/search.jsp" },
       },
     ],
   },
@@ -29,6 +30,7 @@ export const seedCourts: SeedCourt[] = [
     stateCodes: ["tg"],
     // Start here: the deep link (caseCauseList) says "Session Expired" until a date is picked.
     websiteCauseListUrl: "https://causelist.tshc.gov.in/causelist/cause-list",
+    caseStatusUrl: "https://csis.tshc.gov.in/",
     displayBoard: { url: "https://displayboard.tshc.gov.in/hcdbs/displayall" },
     roster: { url: "https://tg.tshc.gov.in/processBodySetionTypes?id=197" },
     benches: [
@@ -51,11 +53,13 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=10&dist_cd=1&court_code=1&stateNm=Madras",
+        backup: { site: "clists", siteUrl: "https://mhc.tn.gov.in/judis/clists/clists-madras/index.php" },
       },
       {
         name: "Madurai Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=10&dist_cd=1&court_code=2&stateNm=Madras",
+        backup: { site: "clists", siteUrl: "https://mhc.tn.gov.in/judis/clists/clists-madurai/index.php" },
       },
     ],
   },
@@ -64,6 +68,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Karnataka High Court",
     stateCodes: ["ka"],
     websiteCauseListUrl: "https://karnatakajudiciary.kar.nic.in/cause_list.php",
+    caseStatusUrl: "https://judiciary.karnataka.gov.in/casemenu.php",
     displayBoard: { url: "https://judiciary.karnataka.gov.in/display_board_bench.php" },
     roster: { url: "https://judiciary.karnataka.gov.in/comm_notify.php?p=18&stateNM=" },
     benches: [
@@ -71,16 +76,31 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench, Bengaluru",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=3&dist_cd=1&court_code=1&stateNm=Karnataka",
+        backup: {
+          site: "karnataka",
+          siteUrl: "https://judiciary.karnataka.gov.in/entire_causelist.php",
+          siteCode: "blr",
+        },
       },
       {
         name: "Dharwad Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=3&dist_cd=1&court_code=2&stateNm=Karnataka",
+        backup: {
+          site: "karnataka",
+          siteUrl: "https://judiciary.karnataka.gov.in/entire_causelist.php",
+          siteCode: "dwd",
+        },
       },
       {
         name: "Kalaburagi Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=3&dist_cd=1&court_code=3&stateNm=Karnataka",
+        backup: {
+          site: "karnataka",
+          siteUrl: "https://judiciary.karnataka.gov.in/entire_causelist.php",
+          siteCode: "klb",
+        },
       },
     ],
   },
@@ -104,6 +124,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Kerala High Court",
     stateCodes: ["kl", "ld"],
     websiteCauseListUrl: "https://hckinfo.keralacourts.in/digicourt/Casedetailssearch/Advocatesearch",
+    caseStatusUrl: "https://hckinfo.keralacourts.in/digicourt/Casedetailssearch/Statuscasenovoice",
     displayBoard: { url: "https://ecourt.keralacourts.in/digicourt/Courtdisplay/smarttvdat" },
     roster: { url: "https://highcourt.kerala.gov.in/", note: "Court home page — the roster is not linked directly" },
     benches: [
@@ -111,6 +132,10 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=4&dist_cd=1&court_code=1&stateNm=Kerala",
+        backup: {
+          site: "kerala",
+          siteUrl: "https://hckinfo.keralacourts.in/digicourt/Casedetailssearch/viewCauselist",
+        },
       },
     ],
   },
@@ -119,6 +144,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Bombay High Court",
     stateCodes: ["dd", "dn", "ga", "mh"],
     websiteCauseListUrl: "https://bombayhighcourt.gov.in/bhc/causelistFinal",
+    caseStatusUrl: "https://bombayhighcourt.gov.in/bhc/casestatus/casenumber",
     displayBoard: { url: "https://bombayhighcourt.gov.in/bhc/displayboard" },
     roster: { url: "https://bombayhighcourt.gov.in/bhc/sitting-list", note: "Sitting list" },
     benches: [
@@ -126,11 +152,13 @@ export const seedCourts: SeedCourt[] = [
         name: "Appellate Side",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=1&dist_cd=1&court_code=1&stateNm=Bombay",
+        backup: { site: "bombay", siteUrl: "https://bombayhighcourt.gov.in/bhc/causelistFinal" },
       },
       {
         name: "Original Side",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=1&dist_cd=1&court_code=2&stateNm=Bombay",
+        backup: { site: "bombay", siteUrl: "https://bombayhighcourt.gov.in/bhc/causelistFinal" },
       },
       {
         name: "Aurangabad Bench",
@@ -201,6 +229,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=18&dist_cd=1&court_code=1&stateNm=Chhattisgarh",
+        backup: { site: "clists", siteUrl: "https://highcourt.cg.gov.in/clists/index.php" },
       },
     ],
   },
@@ -215,6 +244,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Seat, Guwahati",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=6&dist_cd=1&court_code=1&stateNm=Assam",
+        backup: { site: "gauhati", siteUrl: "https://ghconline.gov.in/index.php/consolidated-cause-list/" },
       },
       {
         name: "Kohima Bench",
@@ -238,6 +268,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Gujarat High Court",
     stateCodes: ["gj"],
     websiteCauseListUrl: "https://gujarathighcourt.nic.in/causelist",
+    caseStatusUrl: "https://gujarathc-casestatus.nic.in/gujarathc/",
     displayBoard: { url: "https://gujarathighcourt.nic.in/boarddisplay" },
     roster: { url: "https://gujarathighcourt.nic.in/dailynotices", note: "Published among the daily notices" },
     benches: [
@@ -275,16 +306,19 @@ export const seedCourts: SeedCourt[] = [
         name: "Jammu Wing",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=12&dist_cd=1&court_code=1&stateNm=Jammu%20and%20Kashmir%20and%20Ladakh",
+        backup: { site: "dated-pdfs", siteUrl: "https://jkhighcourt.nic.in/causelistj.php" },
       },
       {
         name: "Srinagar Wing",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=12&dist_cd=1&court_code=2&stateNm=Jammu%20and%20Kashmir%20and%20Ladakh",
+        backup: { site: "dated-pdfs", siteUrl: "https://jkhighcourt.nic.in/causelistk.php" },
       },
       {
         name: "Ladakh",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=12&dist_cd=1&court_code=3&stateNm=Jammu",
+        backup: { site: "dated-pdfs", siteUrl: "https://jkhighcourt.nic.in/causelistl.php" },
       },
     ],
   },
@@ -299,6 +333,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=7&dist_cd=1&court_code=1&stateNm=Jharkhand",
+        backup: { site: "dated-pdfs", siteUrl: "https://jharkhandhighcourt.nic.in/entire_causelist" },
       },
     ],
   },
@@ -314,6 +349,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=25&dist_cd=1&court_code=1&stateNm=Manipur",
+        backup: { site: "manipur", siteUrl: "https://hcmimphal.nic.in/causelist.html" },
       },
     ],
   },
@@ -322,6 +358,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Meghalaya High Court",
     stateCodes: ["ml"],
     websiteCauseListUrl: "https://meghalayahighcourt.nic.in/causelist",
+    caseStatusUrl: "https://meghalayahighcourt.nic.in/case-status",
     displayBoard: { url: "https://meghalayahighcourt.nic.in/dboard" },
     roster: { url: "https://meghalayahighcourt.nic.in/constitution-of-bench", note: "Constitution of benches" },
     benches: [
@@ -343,6 +380,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=11&dist_cd=1&court_code=1&stateNm=Odisha",
+        backup: { site: "odisha", siteUrl: "https://www.orissahighcourt.nic.in/cause-list/" },
       },
     ],
   },
@@ -394,6 +432,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=24&dist_cd=1&court_code=1&stateNm=Sikkim",
+        backup: { site: "sikkim", siteUrl: "https://hcs.gov.in/hcs/cause-list" },
       },
     ],
   },
@@ -423,6 +462,7 @@ export const seedCourts: SeedCourt[] = [
         name: "Principal Bench",
         ecourtsUrl:
           "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases/highcourt_causelist.php?state_cd=15&dist_cd=1&court_code=1&stateNm=Uttarakhand",
+        backup: { site: "uttarakhand", siteUrl: "https://ehcr.uk.gov.in/uk_causelist/view_causelist.php" },
       },
     ],
   },
@@ -458,6 +498,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Punjab & Haryana High Court",
     stateCodes: ["ch", "hr", "pb"],
     websiteCauseListUrl: null,
+    caseStatusUrl: "https://new.phhc.gov.in/case-status/case-no",
     displayBoard: { url: "https://new.phhc.gov.in/display-board" },
     roster: { url: "https://highcourtchd.gov.in/?mod=roster" },
     // Not on eCourts, and its site refuses requests from cloud servers (HTTP 403 from Vercel):

@@ -1,0 +1,1 @@
+ALTER TABLE "cause_list_cache" ADD COLUMN "from_court_site" boolean DEFAULT false NOT NULL;

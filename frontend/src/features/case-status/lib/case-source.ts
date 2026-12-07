@@ -6,13 +6,15 @@ export interface CaseSource {
   name: string;
   /** eCourts asks for a CAPTCHA and limits searches; court sites have not. */
   ecourts: boolean;
+  /** The court's own case-status search, offered when eCourts cannot answer (Court.caseStatus). */
+  courtSearch?: string;
 }
 
 export function caseSourceOf(court: Court, benchId: number | undefined): CaseSource {
   const bench = court.benches.find((b) => b.id === benchId) ?? court.benches[0];
   return bench?.source === "site"
     ? { name: `the ${court.name} website`, ecourts: false }
-    : { name: "eCourts", ecourts: true };
+    : { name: "eCourts", ecourts: true, ...(court.caseStatus ? { courtSearch: court.caseStatus.url } : {}) };
 }
 
 /** "the Delhi High Court website" → "The Delhi High Court website", to start a sentence. */

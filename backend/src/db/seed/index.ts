@@ -3,10 +3,13 @@
  *
  * Safe to run again: courts, benches and search configs are upserted, so a re-run also
  * brings the database back in line with the files (it never deletes rows you added).
+ * Refuses a non-local database unless SEED_REMOTE=yes (see db/target.ts).
  */
 import { sql } from "drizzle-orm";
+import { env } from "../../config/env.js";
 import { closeDb, db } from "../client.js";
 import { benches, courtSearches, highCourts } from "../schema/index.js";
+import { databaseHost, isLocalDatabase } from "../target.js";
 import { seedCourtSearches } from "./data/court-searches/index.js";
 import { seedCourts } from "./data/high-courts.js";
 
@@ -23,6 +26,7 @@ async function seedHighCourts(tx: Tx) {
       displayBoardNote: court.displayBoard?.note ?? null,
       rosterUrl: court.roster?.url ?? null,
       rosterNote: court.roster?.note ?? null,
+      caseStatusUrl: court.caseStatusUrl ?? null,
     };
     await tx.insert(highCourts).values(row).onConflictDoUpdate({ target: highCourts.id, set: row });
   }
@@ -32,16 +36,19 @@ async function seedHighCourts(tx: Tx) {
 
 async function seedBenches(tx: Tx) {
   const rows = seedCourts.flatMap((court) =>
-    court.benches.map((bench, position) => ({
-      highCourtId: court.id,
-      name: bench.name,
-      ecourtsUrl: "ecourtsUrl" in bench ? bench.ecourtsUrl : null,
-      fallbackCauseListUrl: "ecourtsUrl" in bench ? (bench.fallbackCauseListUrl ?? null) : null,
-      site: "site" in bench ? bench.site : null,
-      siteUrl: "site" in bench ? bench.siteUrl : null,
-      siteCode: "site" in bench ? (bench.siteCode ?? null) : null,
-      position,
-    })),
+    court.benches.map((bench, position) => {
+      const site = "site" in bench ? bench : bench.backup;
+      return {
+        highCourtId: court.id,
+        name: bench.name,
+        ecourtsUrl: "ecourtsUrl" in bench ? bench.ecourtsUrl : null,
+        fallbackCauseListUrl: "ecourtsUrl" in bench ? (bench.fallbackCauseListUrl ?? null) : null,
+        site: site?.site ?? null,
+        siteUrl: site?.siteUrl ?? null,
+        siteCode: site?.siteCode ?? null,
+        position,
+      };
+    }),
   );
   if (rows.length === 0) return 0;
   // Matched by court and name: an official-site bench has no eCourts URL to match on.
@@ -72,7 +79,17 @@ async function seedSearches(tx: Tx) {
   }
 }
 
+/** Seeding rewrites court data in place: on a shared database, only when asked for by name. */
+function checkTarget() {
+  if (isLocalDatabase(env.databaseUrl) || process.env.SEED_REMOTE === "yes") return;
+  throw new Error(
+    `DATABASE_URL points at ${databaseHost(env.databaseUrl) || "a remote database"}, not a local one. ` +
+      "Seeding there overwrites the live court data. If that is really meant: SEED_REMOTE=yes pnpm db:seed",
+  );
+}
+
 async function main() {
+  checkTarget();
   await db.transaction(async (tx) => {
     await seedHighCourts(tx);
     const benchCount = await seedBenches(tx);

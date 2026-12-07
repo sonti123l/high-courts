@@ -3,12 +3,19 @@ import { getBench } from "../benches/benches.service.js";
 import { fetchFromCourtSite } from "../court-sites/upstream/index.js";
 import { siteOf } from "./index.js";
 
+/** Which PDF: its address on the site, or the reader's key for one the site links with an expiring address. */
+export type SitePdfRef = { url: string } | { file: string };
+
 /**
  * A PDF (a cause list, an order) from a bench's own court site. Only that court's host is fetched, so the
  * route cannot be used to fetch anything else.
  */
-export async function sitePdf(benchId: number, url: string): Promise<Uint8Array> {
-  const { bench } = siteOf(await getBench(benchId));
+export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Array> {
+  const { site, bench } = siteOf(await getBench(benchId));
+  let url: string;
+  if ("url" in ref) url = ref.url;
+  else if (site.fileUrl) url = await site.fileUrl(bench, ref.file);
+  else throw new HttpError(404, "This court's site has no such file");
   const target = new URL(url);
   if (target.hostname !== new URL(bench.siteUrl).hostname) {
     throw new HttpError(400, "That file is not on this bench's court site");

@@ -16,6 +16,8 @@ export interface EcourtsBench {
   court: string;
   /** The bench's eCourts page. */
   link: string;
+  /** The court's own cause-list page for the bench, read instead when eCourts does not answer. */
+  backupLink?: string;
 }
 
 /** A bench read from the court's own website (for courts eCourts does not cover, e.g. Delhi). */
@@ -42,6 +44,11 @@ export interface Court {
   websiteCauseList: CourtLink | null;
   displayBoard: CourtLink | null;
   roster: CourtLink | null;
+  /**
+   * The court's own case-status search, offered when eCourts cannot answer. It has a CAPTCHA the
+   * visitor fills in, so the app links to it rather than searching it.
+   */
+  caseStatus: CourtLink | null;
   /** Names of benches whose stored eCourts URL is not a valid eCourts bench page. */
   invalidBenches: string[];
 }

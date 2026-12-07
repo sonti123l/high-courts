@@ -11,6 +11,8 @@ import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
 export interface SavedList {
   entries: CauseListEntry[];
   fetchedAt: Date;
+  /** Read from the court's own website because eCourts did not answer (see cause-lists.service.ts). */
+  fromCourtSite?: boolean;
 }
 
 /** Map key for a bench: eCourts identifies a bench by these three codes. */
@@ -38,7 +40,9 @@ export async function readSavedLists(benches: EcourtsBenchCodes[], date: string)
           ),
         ),
       );
-    for (const row of rows) saved.set(benchKey(row), { entries: row.entries, fetchedAt: row.fetchedAt });
+    for (const row of rows) {
+      saved.set(benchKey(row), { entries: row.entries, fetchedAt: row.fetchedAt, fromCourtSite: row.fromCourtSite });
+    }
   } catch (error) {
     console.error("[cause-list-cache] read failed:", error instanceof Error ? error.message : error);
   }
@@ -48,13 +52,14 @@ export async function readSavedLists(benches: EcourtsBenchCodes[], date: string)
 /** Saves what eCourts just answered for one bench and date, replacing the older copy. */
 export async function saveList(bench: EcourtsBenchCodes, date: string, list: SavedList): Promise<void> {
   const { state, dist, court } = bench;
+  const row = { entries: list.entries, fetchedAt: list.fetchedAt, fromCourtSite: list.fromCourtSite ?? false };
   try {
     await db
       .insert(causeListCache)
-      .values({ state, dist, court, listDate: date, ...list })
+      .values({ state, dist, court, listDate: date, ...row })
       .onConflictDoUpdate({
         target: [causeListCache.state, causeListCache.dist, causeListCache.court, causeListCache.listDate],
-        set: list,
+        set: row,
       });
   } catch (error) {
     console.error("[cause-list-cache] save failed:", error instanceof Error ? error.message : error);

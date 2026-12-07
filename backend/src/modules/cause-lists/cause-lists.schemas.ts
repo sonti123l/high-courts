@@ -23,3 +23,6 @@ export const pdfQuery = z.object({
   /** eCourts' encrypted (base64) file name. */
   filename: z.string().regex(/^[A-Za-z0-9+/=]{8,200}$/, "is not an eCourts cause-list file"),
 });
+
+/** GET /api/cause-lists/warm-up/:day — which day's lists to read ahead, by Indian date. */
+export const warmUpParam = z.object({ day: z.enum(["today", "tomorrow"]) });
