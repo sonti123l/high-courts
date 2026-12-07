@@ -5,10 +5,10 @@ import { caseStatusApi } from "../api";
 /** Case types hardly change: each bench's list is fetched once per page visit, then reused. */
 const loaded = new Map<number, Promise<CaseType[]>>();
 
-function caseTypesOf(benchId: number): Promise<CaseType[]> {
+function caseTypesOf(benchId: number, fresh: boolean): Promise<CaseType[]> {
   let types = loaded.get(benchId);
   if (!types) {
-    types = caseStatusApi.caseTypes(benchId).then((r) => r.caseTypes);
+    types = caseStatusApi.caseTypes(benchId, fresh).then((r) => r.caseTypes);
     types.catch(() => loaded.delete(benchId)); // a failure is not remembered: retry works
     loaded.set(benchId, types);
   }
@@ -26,7 +26,7 @@ export function useCaseTypes(benchId: number) {
   useEffect(() => {
     let current = true;
     setState({ status: "loading" });
-    caseTypesOf(benchId).then(
+    caseTypesOf(benchId, attempt > 0).then(
       (types) => current && setState({ status: "ready", types }),
       (error) =>
         current && setState({ status: "error", message: error instanceof Error ? error.message : String(error) }),
