@@ -36,6 +36,12 @@ async function benchRow(benchId: number): Promise<BenchRow> {
   return row;
 }
 
+/** Benches with only their court's own site. A bench on eCourts keeps eCourts for case status even
+ * when its site backs up its cause lists, as court sites put a CAPTCHA on their case search. */
+function siteOnly(row: BenchRow): boolean {
+  return Boolean(row.site) && !row.ecourtsUrl;
+}
+
 /** A bench's eCourts codes. */
 export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
   const url = (await benchRow(benchId)).ecourtsUrl;
@@ -46,7 +52,7 @@ export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
 
 export async function getCaseTypes(benchId: number): Promise<BenchCaseTypes> {
   const row = await benchRow(benchId);
-  if (row.site) return siteCaseTypes(row);
+  if (siteOnly(row)) return siteCaseTypes(row);
   const bench = await benchCodes(benchId);
   try {
     return { benchId, caseTypes: await fetchCaseTypes(bench) };
@@ -76,7 +82,7 @@ export async function searchCase(
   fetcher: CaseFetcher = ecourtsFetcher,
 ): Promise<CaseSearchResponse> {
   const row = await benchRow(query.benchId);
-  if (row.site) return siteSearchCase(row, query, refresh);
+  if (siteOnly(row)) return siteSearchCase(row, query, refresh);
   if (!/^\d{1,5}$/.test(query.caseType)) throw new HttpError(400, "Invalid query — caseType: must be a case type code");
   const k = await caseKeyOf(query);
   // One round trip for all three (they run side by side on the pool).
