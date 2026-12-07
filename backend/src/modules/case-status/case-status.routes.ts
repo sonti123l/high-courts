@@ -8,10 +8,14 @@ import { queueStatus } from "./queue/status.js";
 
 /** Mounted at /api/case-status. Case status by case number, from eCourts (see README.md). */
 export const caseStatusRoutes = new Hono()
-  /** The case types a bench accepts. They hardly change, so browsers and Vercel's CDN may keep them. */
+  /**
+   * The case types a bench accepts. They hardly change, so browsers and Vercel's CDN may keep them.
+   * The header is set only once they are read: an error must not be kept for an hour.
+   */
   .get("/benches/:id/case-types", validate("param", idParam), async (c) => {
+    const types = await getCaseTypes(c.req.valid("param").id);
     c.header("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
-    return c.json(await getCaseTypes(c.req.valid("param").id));
+    return c.json(types);
   })
   /** Search by case type, number and year: the case, or a place in line (CaseSearchResponse). */
   .get("/search", validate("query", searchQuery), async (c) => {

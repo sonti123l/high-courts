@@ -34,7 +34,9 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export const caseStatusApi = {
-  caseTypes: (benchId: number) => getJson<BenchCaseTypes>(`/api/case-status/benches/${benchId}/case-types`),
+  /** `fresh` (a retry) adds a query the browser has not seen, so a failure it kept is not shown again. */
+  caseTypes: (benchId: number, fresh = false) =>
+    getJson<BenchCaseTypes>(`/api/case-status/benches/${benchId}/case-types${fresh ? `?retry=${Date.now()}` : ""}`),
 
   /**
    * Searches a case and, if it has to wait its turn for eCourts, keeps asking until it is done,
