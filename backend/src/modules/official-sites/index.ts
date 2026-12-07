@@ -1,17 +1,41 @@
 import type { BenchRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
+import { bombayCauseLists, bombayFileUrl } from "./bombay/cause-lists.js";
+import { clistsCauseLists } from "./clists/cause-lists.js";
+import { datedPdfCauseLists } from "./dated-pdfs.js";
 import { delhiCaseTypes, delhiSearchCase } from "./delhi/case-status.js";
 import { delhiCauseLists } from "./delhi/cause-lists.js";
+import { gauhatiCauseLists } from "./gauhati/cause-lists.js";
+import { keralaCauseLists } from "./kerala/cause-lists.js";
+import { andhraCauseLists, karnatakaCauseLists } from "./latest-pdf.js";
+import { manipurCauseLists } from "./manipur/cause-lists.js";
 import { mpCaseTypes, mpSearchCase } from "./mp/case-status.js";
 import { mpCauseLists, mpListPage } from "./mp/cause-lists.js";
+import { odishaCauseLists } from "./odisha/cause-lists.js";
+import { sikkimCauseLists } from "./sikkim/cause-lists.js";
 import type { OfficialSite, SiteBenchRef } from "./types.js";
+import { uttarakhandCauseLists } from "./uttarakhand/cause-lists.js";
 
 export type { CaseQuery, OfficialSite, SiteBenchRef } from "./types.js";
 
-/** Every reader, by the name benches.site uses. */
+/**
+ * Every reader, by the name benches.site uses. Delhi and MP are their courts' only source; the
+ * others back up eCourts for courts it covers (read when eCourts does not answer).
+ */
 const SITES: Record<string, OfficialSite> = {
   delhi: { causeLists: delhiCauseLists, caseTypes: delhiCaseTypes, searchCase: delhiSearchCase },
   mp: { causeLists: mpCauseLists, listPage: mpListPage, caseTypes: mpCaseTypes, searchCase: mpSearchCase },
+  andhra: { causeLists: andhraCauseLists },
+  bombay: { causeLists: bombayCauseLists, fileUrl: bombayFileUrl },
+  clists: { causeLists: clistsCauseLists },
+  "dated-pdfs": { causeLists: datedPdfCauseLists },
+  gauhati: { causeLists: gauhatiCauseLists },
+  karnataka: { causeLists: karnatakaCauseLists },
+  kerala: { causeLists: keralaCauseLists },
+  manipur: { causeLists: manipurCauseLists },
+  odisha: { causeLists: odishaCauseLists },
+  sikkim: { causeLists: sikkimCauseLists },
+  uttarakhand: { causeLists: uttarakhandCauseLists },
 };
 
 /** The reader and bench details for an official-site bench row. */

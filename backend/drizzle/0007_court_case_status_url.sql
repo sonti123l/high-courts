@@ -1,0 +1,1 @@
+ALTER TABLE "high_courts" ADD COLUMN "case_status_url" text;

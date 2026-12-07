@@ -21,6 +21,8 @@ export interface BenchCauseList {
   fetchedAt?: string;
   /** eCourts could not be read just now: these entries are the last saved copy, from fetchedAt. */
   stale?: boolean;
+  /** eCourts did not answer for this eCourts bench: these entries were read from the court's own website. */
+  fromCourtSite?: boolean;
 }
 
 /** GET /api/courts/:id/cause-list?date=DD-MM-YYYY */

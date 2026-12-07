@@ -8,6 +8,14 @@ export function sitePdfPath(bench: Pick<SiteBenchRef, "id">, url: string): strin
 }
 
 /**
+ * A PDF the site links only with an expiring address: `file` is the reader's key for it, and the
+ * API asks the site for the current address when it is opened (OfficialSite.fileUrl).
+ */
+export function siteFilePath(bench: Pick<SiteBenchRef, "id">, file: string): string {
+  return `/api/official-sites/pdf?${new URLSearchParams({ bench: String(bench.id), file })}`;
+}
+
+/**
  * A cause list the site gives as data, not as a PDF: the API renders it as a page.
  * `list` is the site reader's own key for it (OfficialSite.listPage).
  */

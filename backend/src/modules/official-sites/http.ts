@@ -33,6 +33,15 @@ export async function postFormJson<T>(url: string, form: Record<string, string>)
   ) as T;
 }
 
+/** A form posted the way the page's scripts post it; the answer as text (an HTML fragment). */
+export const postFormAjax = (url: string, form: Record<string, string>) =>
+  send(
+    url,
+    "POST",
+    { ...AJAX, "content-type": "application/x-www-form-urlencoded" },
+    new URLSearchParams(form).toString(),
+  );
+
 /** A form posted like a browser submits it; the answer's HTML. */
 export const postFormPage = (url: string, form: Record<string, string>) =>
   send(url, "POST", { "content-type": "application/x-www-form-urlencoded" }, new URLSearchParams(form).toString());

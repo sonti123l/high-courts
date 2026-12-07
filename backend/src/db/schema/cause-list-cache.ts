@@ -1,5 +1,5 @@
 import type { CauseListEntry } from "@highcourts/shared";
-import { jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
  * The last answer eCourts gave for one bench and date, so repeat visits don't wait on eCourts
@@ -16,6 +16,8 @@ export const causeListCache = pgTable(
     listDate: text("list_date").notNull(),
     entries: jsonb("entries").$type<CauseListEntry[]>().notNull(),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+    /** eCourts did not answer, so these entries were read from the court's own website instead. */
+    fromCourtSite: boolean("from_court_site").notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.state, t.dist, t.court, t.listDate] })],
 );

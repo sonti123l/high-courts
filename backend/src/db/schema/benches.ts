@@ -7,7 +7,8 @@ import { timestamps } from "./timestamps.js";
  * One row per bench of a High Court whose cause lists the app shows (Bombay has 7, most
  * courts 1). A bench is read from eCourts (`ecourtsUrl`) or, for courts eCourts does not
  * cover, from the court's own website by one of the readers in modules/official-sites
- * (`site` names it).
+ * (`site` names it). A bench with both is read from eCourts, and from its court's site when
+ * eCourts does not answer.
  */
 export const benches = pgTable(
   "benches",

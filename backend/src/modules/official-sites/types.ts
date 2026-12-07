@@ -26,6 +26,11 @@ export interface CaseQuery {
 export interface OfficialSite {
   /** The lists the bench published for a date (DD-MM-YYYY). */
   causeLists(bench: SiteBenchRef, date: string): Promise<CauseListEntry[]>;
+  /**
+   * The current address of a PDF the site only links with an expiring address, by the key its
+   * entry's siteFilePath holds: looked up again when the list is opened.
+   */
+  fileUrl?(bench: SiteBenchRef, file: string): Promise<string>;
   /** A list the site gives as data, not a PDF, by the key its entry's siteListPath holds. */
   listPage?(bench: SiteBenchRef, list: string): Promise<ListDocument>;
   /** Case status, where the site offers it: the case types its search takes… */
