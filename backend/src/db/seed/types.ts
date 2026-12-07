@@ -9,13 +9,25 @@ export interface SeedCourt {
   websiteCauseListUrl: string | null;
   displayBoard?: CourtLink;
   roster?: CourtLink;
+  /** The court's own case-status search (see the high_courts schema). */
+  caseStatusUrl?: string;
   benches: SeedBench[];
 }
 
-/** A bench read from eCourts, or from the court's own site (fields: see the benches schema). */
+/** The court's own site, read by one of modules/official-sites' readers (fields: see the benches schema). */
+interface SeedSite {
+  site: string;
+  siteUrl: string;
+  siteCode?: string;
+}
+
+/**
+ * A bench read from eCourts (with its court's site as the backup when `backup` is set), or only
+ * from the court's own site.
+ */
 export type SeedBench =
-  | { name: string; ecourtsUrl: string; fallbackCauseListUrl?: string }
-  | { name: string; site: string; siteUrl: string; siteCode?: string };
+  | { name: string; ecourtsUrl: string; fallbackCauseListUrl?: string; backup?: SeedSite }
+  | ({ name: string } & SeedSite);
 
 /** Shape of one file in data/court-searches/. */
 export interface CourtSearchSeed {

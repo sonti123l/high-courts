@@ -12,7 +12,9 @@ export function toCourt(court: HighCourtRow, benchRows: BenchRow[]): Court {
   for (const row of benchRows) {
     if (row.ecourtsUrl) {
       const codes = parseEcourtsBenchUrl(row.ecourtsUrl);
-      if (codes) benches.push({ source: "ecourts", id: row.id, name: row.name, link: row.ecourtsUrl, ...codes });
+      const backup = row.site && row.siteUrl ? { backupLink: row.siteUrl } : {};
+      if (codes)
+        benches.push({ source: "ecourts", id: row.id, name: row.name, link: row.ecourtsUrl, ...codes, ...backup });
       else invalidBenches.push(row.name);
     } else if (row.site && row.siteUrl) {
       benches.push({ source: "site", id: row.id, name: row.name, link: row.siteUrl });
@@ -27,6 +29,7 @@ export function toCourt(court: HighCourtRow, benchRows: BenchRow[]): Court {
     websiteCauseList: link(court.websiteCauseListUrl, null),
     displayBoard: link(court.displayBoardUrl, court.displayBoardNote),
     roster: link(court.rosterUrl, court.rosterNote),
+    caseStatus: link(court.caseStatusUrl, null),
     invalidBenches,
   };
 }

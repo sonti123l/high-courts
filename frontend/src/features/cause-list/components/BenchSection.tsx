@@ -1,6 +1,7 @@
 import type { BenchCauseList, CauseListEntry } from "@highcourts/shared";
 import { entryId } from "../lib/entry-id";
 import { BenchHeader } from "./BenchHeader";
+import { CourtSiteNotice } from "./CourtSiteNotice";
 import { EntryRow } from "./EntryRow";
 import { StaleNotice } from "./StaleNotice";
 
@@ -26,6 +27,9 @@ export function BenchSection({ bench, open, onToggle, selected, compact, onView 
       >
         <div className="overflow-hidden">
           {bench.stale && bench.fetchedAt && <StaleNotice fetchedAt={bench.fetchedAt} />}
+          {bench.fromCourtSite && (
+            <CourtSiteNotice link={bench.bench.source === "ecourts" ? bench.bench.backupLink : undefined} />
+          )}
           {bench.error ? (
             <p className="px-11 pb-4 text-destructive text-sm">{bench.error}</p>
           ) : bench.entries.length === 0 ? (

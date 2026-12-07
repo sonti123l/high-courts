@@ -16,6 +16,12 @@ const sortable = (date: string) => date.split("-").reverse().join("-");
 
 const todayInIndia = (now: Date) => new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
 
+/** Today in India, or `daysAhead` days later, as DD-MM-YYYY. */
+export function indiaDate(daysAhead = 0, now = new Date()): string {
+  const day = new Date(Date.parse(todayInIndia(now)) + daysAhead * 24 * 60 * MINUTE_MS);
+  return day.toISOString().slice(0, 10).split("-").reverse().join("-");
+}
+
 /** True when `date` (DD-MM-YYYY) is before today in India. */
 export const isPastDate = (date: string, now = new Date()) => sortable(date) < todayInIndia(now);
 

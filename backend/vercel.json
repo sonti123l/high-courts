@@ -5,5 +5,23 @@
     "src/app.ts": {
       "includeFiles": "../node_modules/.pnpm/{tesseract.js-core@*/node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm,@tesseract.js-data+eng@*/node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cause-lists/warm-up/today",
+      "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/cause-lists/warm-up/today",
+      "schedule": "30 1 * * *"
+    },
+    {
+      "path": "/api/cause-lists/warm-up/tomorrow",
+      "schedule": "30 14 * * *"
+    },
+    {
+      "path": "/api/cause-lists/warm-up/tomorrow",
+      "schedule": "30 15 * * *"
+    }
+  ]
 }

@@ -13,14 +13,45 @@ import { isFresh } from "./freshness.js";
  * The saved-copy key of a bench: eCourts' codes, or for a bench read from its court's site,
  * "site/<bench id>/-" (no eCourts code can start with "site").
  */
-const listKey = (bench: Bench): EcourtsBenchCodes =>
+export const listKey = (bench: Bench): EcourtsBenchCodes =>
   bench.source === "ecourts" ? bench : { state: "site", dist: String(bench.id), court: "-" };
 
-/** The lists a bench published for a date, from eCourts or the court's own site. */
-async function readLists(bench: Bench, date: string): Promise<CauseListEntry[]> {
-  if (bench.source === "ecourts") return parseCauseLists((await queryCauseLists(bench, date)).text, bench);
-  const { site, bench: ref } = siteOf(await getBench(bench.id));
-  return site.causeLists(ref, date);
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The lists a bench published for a date, from its court's own site (benches.site). */
+async function readFromSite(benchId: number, date: string): Promise<CauseListEntry[]> {
+  const { site, bench } = siteOf(await getBench(benchId));
+  return site.causeLists(bench, date);
+}
+
+/**
+ * The lists a bench published for a date. An eCourts bench that also has its court's site set up
+ * (benches.site) falls back to the site when eCourts fails: the court publishes the same lists
+ * there. Benches without a site reader only have eCourts.
+ */
+async function readLists(bench: Bench, date: string): Promise<Omit<SavedList, "fetchedAt">> {
+  if (bench.source !== "ecourts") return { entries: await readFromSite(bench.id, date) };
+  try {
+    return { entries: parseCauseLists((await queryCauseLists(bench, date)).text, bench) };
+  } catch (ecourtsError) {
+    if (!bench.backupLink) throw ecourtsError;
+    try {
+      const entries = await readFromSite(bench.id, date);
+      console.warn(
+        `[cause-list] ${bench.name} (${bench.id}) ${date}: from its court's site: ${messageOf(ecourtsError)}`,
+      );
+      return { entries, fromCourtSite: true };
+    } catch (siteError) {
+      throw new Error(`${messageOf(ecourtsError)}; the court's own site failed too: ${messageOf(siteError)}`);
+    }
+  }
+}
+
+/** Reads a bench's lists from its source and saves them as the bench's copy for the date. */
+export async function refreshBenchList(bench: Bench, date: string): Promise<SavedList> {
+  const list = { ...(await readLists(bench, date)), fetchedAt: new Date() };
+  await saveList(listKey(bench), date, list);
+  return list;
 }
 
 /**
@@ -29,17 +60,18 @@ async function readLists(bench: Bench, date: string): Promise<CauseListEntry[]> 
  * returned marked stale.
  */
 async function benchCauseList(bench: Bench, date: string, saved: SavedList | undefined): Promise<BenchCauseList> {
-  const now = new Date();
-  if (saved && isFresh(date, saved.fetchedAt, now)) {
-    return { bench, entries: saved.entries, fetchedAt: saved.fetchedAt.toISOString() };
-  }
+  const answer = (list: SavedList) => ({
+    bench,
+    entries: list.entries,
+    fetchedAt: list.fetchedAt.toISOString(),
+    ...(list.fromCourtSite ? { fromCourtSite: true } : {}),
+  });
+  if (saved && isFresh(date, saved.fetchedAt)) return answer(saved);
   try {
-    const entries = await readLists(bench, date);
-    await saveList(listKey(bench), date, { entries, fetchedAt: now });
-    return { bench, entries, fetchedAt: now.toISOString() };
+    return answer(await refreshBenchList(bench, date));
   } catch (error) {
-    if (saved) return { bench, entries: saved.entries, fetchedAt: saved.fetchedAt.toISOString(), stale: true };
-    return { bench, entries: [], error: error instanceof Error ? error.message : String(error) };
+    if (saved) return { ...answer(saved), stale: true };
+    return { bench, entries: [], error: messageOf(error) };
   }
 }
 

@@ -15,6 +15,7 @@ export const createCourt = z.object({
   displayBoardNote: optionalNote,
   rosterUrl: optionalUrl,
   rosterNote: optionalNote,
+  caseStatusUrl: optionalUrl,
 });
 
 export const updateCourt = createCourt.omit({ id: true }).partial();

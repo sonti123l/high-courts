@@ -17,6 +17,8 @@ const schema = z.object({
   FRONTEND_ORIGIN: z.string().default("http://localhost:3000"),
   /** Bearer token for write endpoints. Unset = writes are refused. */
   ADMIN_API_KEY: optional(z.string().min(16, "use at least 16 characters")),
+  /** Vercel Cron sends it as a Bearer token on scheduled calls (vercel.json "crons"). */
+  CRON_SECRET: optional(z.string().min(16, "use at least 16 characters")),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -32,5 +34,6 @@ export const env = {
     .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean),
   adminApiKey: parsed.data.ADMIN_API_KEY,
+  cronSecret: parsed.data.CRON_SECRET,
   isVercel: Boolean(process.env.VERCEL),
 };

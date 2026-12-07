@@ -26,12 +26,12 @@ configs — lives in **the database**, not in code or `.env`. Change it through 
 
 ## Getting started
 
-Requires Node 24 (`.nvmrc`) and pnpm 10, plus a Postgres database (local, or Neon / Supabase).
+Requires Node 24 (`.nvmrc`) and pnpm 10, plus a local Postgres for development (below).
 
 ```bash
 pnpm install
 
-cp backend/.env.example backend/.env       # set DATABASE_URL (and ADMIN_API_KEY to edit data)
+cp backend/.env.example backend/.env       # DATABASE_URL = your local database (and ADMIN_API_KEY to edit data)
 cp frontend/.env.example frontend/.env     # VITE_API_BASE_URL=http://localhost:4000
 
 pnpm db:migrate     # create the tables
@@ -39,6 +39,24 @@ pnpm db:seed        # load the 25 High Courts, 40 eCourts benches, 15 search con
 
 pnpm dev            # backend on :4000, frontend on :3000
 ```
+
+### Local database
+
+Develop against a Postgres on your own machine, **never the production database**: the local
+backend writes to whatever `DATABASE_URL` names (saved lists, case searches, data edits), and
+production is shared by every visitor. On a Mac:
+
+```bash
+brew install postgresql@17 && brew services start postgresql@17   # 14 or newer works
+createdb highcourts                # DATABASE_URL=postgres://localhost:5432/highcourts
+pnpm db:migrate && pnpm db:seed
+```
+
+Or with Docker: `docker run -d --name highcourts-db -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust
+-e POSTGRES_DB=highcourts postgres:18`. Production runs Postgres 18 on Railway.
+
+`pnpm db:seed` refuses a non-local database unless run as `SEED_REMOTE=yes pnpm db:seed`: it
+rewrites court data in place.
 
 ## Everyday commands (from the repo root)
 
@@ -56,12 +74,16 @@ pnpm dev            # backend on :4000, frontend on :3000
 
 Two Vercel projects from this repo:
 
-| Project  | Root Directory | Environment variables                                                            |
-| -------- | -------------- | -------------------------------------------------------------------------------- |
-| backend  | `backend`      | `DATABASE_URL` (pooled), `ADMIN_API_KEY`, `FRONTEND_ORIGIN` = the frontend's URL |
-| frontend | `frontend`     | `VITE_API_BASE_URL` = the backend's URL                                          |
+| Project  | Root Directory | Environment variables                                                                           |
+| -------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| backend  | `backend`      | `DATABASE_URL` (pooled), `ADMIN_API_KEY`, `CRON_SECRET`, `FRONTEND_ORIGIN` = the frontend's URL |
+| frontend | `frontend`     | `VITE_API_BASE_URL` = the backend's URL                                                         |
 
 Both projects run in Vercel's Mumbai region (`regions` in each `vercel.json`): several High Court
 sites refuse connections from outside India.
 
-Run `pnpm db:migrate` against the production database before deploying a schema change.
+Run `pnpm db:migrate` against the production database before deploying a schema change, on purpose
+and once: `DATABASE_URL=<production URL> pnpm db:migrate`.
+
+The backend's `vercel.json` also schedules the cause-list warm-up (see
+[backend/README.md](backend/README.md#cause-lists)); Vercel calls it with `CRON_SECRET`.
