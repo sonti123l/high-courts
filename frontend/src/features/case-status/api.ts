@@ -1,4 +1,4 @@
-import type { BenchCaseTypes, CaseSearchResponse } from "@highcourts/shared";
+import type { BenchCaseTypes, CaseSearchResponse, CourtCaptcha } from "@highcourts/shared";
 import { getJson } from "@/lib/api-client";
 
 /** One request may run an eCourts search (CAPTCHA, search, case pages) before answering. */
@@ -11,6 +11,24 @@ export interface CaseQuery {
   caseType: string;
   caseNumber: string;
   year: string;
+}
+
+/** The court site's CAPTCHA as the visitor typed it, for one search (benches searched there first). */
+export interface CourtCode {
+  visitId: string;
+  captcha: string;
+}
+
+/** How a search is asked, beyond the case itself. */
+export interface SearchAsk {
+  refresh: boolean;
+  /** Court site first: the CAPTCHA typed for it. */
+  court?: CourtCode;
+  /**
+   * The court's site did not answer: search eCourts, matching the case type by its name, or
+   * (no name) with the code as it is, when the case types shown are eCourts' own.
+   */
+  ecourts?: { typeName?: string };
 }
 
 export type CaseAnswer = Extract<CaseSearchResponse, { status: "done" }>;
@@ -38,18 +56,31 @@ export const caseStatusApi = {
   caseTypes: (benchId: number, fresh = false) =>
     getJson<BenchCaseTypes>(`/api/case-status/benches/${benchId}/case-types${fresh ? `?retry=${Date.now()}` : ""}`),
 
+  /** A new CAPTCHA from the court's site, for one search. */
+  courtCaptcha: (benchId: number) =>
+    getJson<CourtCaptcha>(`/api/case-status/benches/${benchId}/court-captcha`, SEARCH_TIMEOUT_MS),
+
   /**
    * Searches a case and, if it has to wait its turn for eCourts, keeps asking until it is done,
    * reporting its place in line. Rejects with the API's error (404, 429, 502) or on cancel.
    */
   async search(
     query: CaseQuery,
-    { refresh, signal, onQueued }: { refresh: boolean; signal: AbortSignal; onQueued: (place: QueuePlace) => void },
+    {
+      refresh,
+      court,
+      ecourts,
+      signal,
+      onQueued,
+    }: SearchAsk & { signal: AbortSignal; onQueued: (place: QueuePlace) => void },
   ): Promise<CaseAnswer> {
     const params = new URLSearchParams({
       ...query,
       benchId: String(query.benchId),
       ...(refresh ? { refresh: "1" } : {}),
+      ...(court ? { visit: court.visitId, captcha: court.captcha } : {}),
+      ...(ecourts ? { source: "ecourts" } : {}),
+      ...(ecourts?.typeName ? { typeName: ecourts.typeName } : {}),
     });
     let answer = await getJson<CaseSearchResponse>(`/api/case-status/search?${params}`, SEARCH_TIMEOUT_MS, signal);
     while (answer.status === "queued") {

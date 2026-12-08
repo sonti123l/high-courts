@@ -4,10 +4,27 @@ export interface CaseType {
   name: string;
 }
 
-/** GET /api/case-status/benches/:benchId/case-types */
+/** GET /api/case-status/benches/:benchId/case-types[?source=ecourts] */
 export interface BenchCaseTypes {
   benchId: number;
   caseTypes: CaseType[];
+  /**
+   * The types are the High Court site's own, and a search goes to that site first: it needs the
+   * court's CAPTCHA (GET …/court-captcha), typed by the visitor, sent as `visit` and `captcha`.
+   */
+  captcha?: boolean;
+  /** The court's site did not answer, so these are eCourts' types and searches go to eCourts. */
+  courtSiteDown?: boolean;
+  /** Searches go to the High Court's own site first (with or without a CAPTCHA), eCourts after. */
+  courtSite?: boolean;
+}
+
+/** GET /api/case-status/benches/:benchId/court-captcha — the court's CAPTCHA, for one search. */
+export interface CourtCaptcha {
+  /** Sent back as `visit` with the search. Usable once, for 10 minutes. */
+  visitId: string;
+  /** The CAPTCHA picture, as a data: URL. */
+  image: string;
 }
 
 /** One "label : value" line of the eCourts case page, e.g. { label: "Filing Date", value: "09-01-2024" }. */
@@ -63,6 +80,9 @@ export interface CaseSearchResult {
  * - queued: eCourts takes searches at a limited pace, so a search may wait its turn. Ask
  *   GET /search/jobs/:jobId every couple of seconds; stop asking and it is dropped.
  * Errors: 404 no such case, 429 eCourts or this visitor's limit (`retryAfterSeconds`), 502 eCourts failed.
+ * A bench searched on the court's site first (BenchCaseTypes.captcha) adds: 428 no CAPTCHA typed,
+ * 410 the CAPTCHA expired, 422 typed wrong, 502 the site did not answer (search with source=ecourts
+ * and `typeName`, the case type's name, which eCourts may code differently).
  */
 export type CaseSearchResponse =
   | {

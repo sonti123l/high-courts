@@ -10,8 +10,11 @@ const ECOURTS_CASES = "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases";
 const QUERY_TIMEOUT_MS = 60_000;
 const PDF_TIMEOUT_MS = 120_000;
 
-/** Runs the date query for one bench. Returns the raw answer and the session cookie. */
-export async function queryCauseLists(bench: EcourtsBenchCodes, date: string) {
+/**
+ * Runs the date query for one bench. Returns the raw answer and the session cookie. `timeoutMs`:
+ * shorter for a bench whose court's site can answer instead, so its visitor is not kept waiting.
+ */
+export async function queryCauseLists(bench: EcourtsBenchCodes, date: string, timeoutMs = QUERY_TIMEOUT_MS) {
   const res = await fetch(`${ECOURTS_CASES}/highcourt_causelist_qry.php`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -22,7 +25,7 @@ export async function queryCauseLists(bench: EcourtsBenchCodes, date: string) {
       dist_code: bench.dist,
       court_code: bench.court,
     }),
-    signal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`eCourts returned HTTP ${res.status}`);
   const cookie = res.headers

@@ -1,16 +1,19 @@
 import type { Court } from "@highcourts/shared";
 import { Loader2, RotateCw, Search } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type CaseQuery, queryKeyOf } from "../api";
+import { type CaseQuery, queryKeyOf, type SearchAsk } from "../api";
 import { useCaseTypes } from "../hooks/useCaseTypes";
+import { useCourtCaptcha } from "../hooks/useCourtCaptcha";
 import { CaseTypePicker } from "./CaseTypePicker";
+import { CourtCaptchaField } from "./CourtCaptchaField";
 
 interface Props {
   court: Court;
   /** The case in the URL: the form shows it (after a shared link, the back button, a recent chip). */
   query: CaseQuery | null;
   searching: boolean;
-  onSearch: (query: CaseQuery) => void;
+  /** `ask`: the court site's CAPTCHA as typed, or eCourts when the court's site is not answering. */
+  onSearch: (query: CaseQuery, ask?: Omit<SearchAsk, "refresh">) => void;
 }
 
 const inputClass =
@@ -44,6 +47,10 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
   const [caseNumber, setCaseNumber] = useState(query?.caseNumber ?? "");
   const [year, setYear] = useState(query?.year ?? String(new Date().getFullYear()));
   const { state: types, retry } = useCaseTypes(benchId);
+  // Benches searched on the High Court's own site first: the visitor types its CAPTCHA.
+  const courtFirst = types.status === "ready" && types.captcha;
+  const captcha = useCourtCaptcha(benchId, courtFirst);
+  const [code, setCode] = useState("");
   const id = useId();
   const numberInput = useRef<HTMLInputElement>(null);
 
@@ -59,11 +66,23 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
     setYear(query.year);
   }, [queryKey]);
 
-  const valid = caseType !== "" && /^\d{1,7}$/.test(caseNumber) && /^\d{4}$/.test(year);
+  const codeReady =
+    !courtFirst || captcha.state.status === "error" || (captcha.state.status === "ready" && code !== "");
+  const valid = caseType !== "" && /^\d{1,7}$/.test(caseNumber) && /^\d{4}$/.test(year) && codeReady;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (valid) onSearch({ benchId, caseType, caseNumber, year });
+    if (!valid) return;
+    const query = { benchId, caseType, caseNumber, year };
+    const typeName = types.status === "ready" ? types.types.find((t) => t.code === caseType)?.name : undefined;
+    if (captcha.state.status === "ready") {
+      onSearch(query, { court: { visitId: captcha.state.visitId, captcha: code } });
+      setCode("");
+      captcha.next(); // the court draws a new CAPTCHA for every search
+    } else if (courtFirst && typeName) onSearch(query, { ecourts: { typeName } });
+    // The court's site was down when the types were read: these are eCourts' codes, for eCourts.
+    else if (types.status === "ready" && types.courtSiteDown) onSearch(query, { ecourts: {} });
+    else onSearch(query);
   };
 
   return (
@@ -116,6 +135,16 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
         ) : (
           <input id={`${id}-type`} disabled placeholder="Loading case types…" className={inputClass} />
         )}
+        {types.status === "error" && court.caseStatus && (
+          <a
+            href={court.caseStatus.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs underline underline-offset-2"
+          >
+            eCourts is not answering: search on the court's own website
+          </a>
+        )}
       </Field>
 
       <Field id={`${id}-number`} label="Case number">
@@ -143,10 +172,12 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
         />
       </Field>
 
+      <CourtCaptchaField id={`${id}-code`} captcha={captcha} value={code} onChange={setCode} inputClass={inputClass} />
+
       <button
         type="submit"
         disabled={!valid || searching}
-        title={valid ? undefined : "Choose a case type and enter the case number and a 4-digit year"}
+        title={valid ? undefined : "Choose a case type, enter the case number, a 4-digit year and any code shown"}
         className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-5 font-medium text-sm text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:col-span-2 lg:col-span-1"
       >
         {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}

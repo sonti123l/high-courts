@@ -1,4 +1,4 @@
-import type { BenchCaseTypes, CaseSearchResponse } from "@highcourts/shared";
+import type { BenchCaseTypes, CaseSearchResponse, CourtCaptcha } from "@highcourts/shared";
 import type { BenchRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
 import { getBench } from "../benches/benches.service.js";
@@ -7,11 +7,13 @@ import { answerForJob, answerFrom, limitedError, staleOr } from "./answers.js";
 import { isUsable, readResult } from "./case-cache.js";
 import { type CaseKey, keyOf } from "./case-key.js";
 import { fetchCaseTypes } from "./case-types.js";
+import { type CourtAttempt, courtCaptcha, courtCaseTypes, courtFirstSearch, courtSearchOf } from "./court-first.js";
 import { fetchCase } from "./ecourts-fetch.js";
 import { readBudget } from "./queue/budget.js";
 import { enqueue, finish, usageOf } from "./queue/jobs.js";
 import { advance, type CaseFetcher } from "./queue/runner.js";
 import { siteCaseTypes, siteSearchCase } from "./site-search.js";
+import { ecourtsTypeFor } from "./type-names.js";
 
 /**
  * Case status by case number. Benches read from their court's own site go to site-search.ts.
@@ -36,8 +38,8 @@ async function benchRow(benchId: number): Promise<BenchRow> {
   return row;
 }
 
-/** Benches with only their court's own site. A bench on eCourts keeps eCourts for case status even
- * when its site backs up its cause lists, as court sites put a CAPTCHA on their case search. */
+/** Benches with only their court's own site. Benches on eCourts are searched on their court's own
+ * site first where it has a reader (court-first.ts), on eCourts otherwise. */
 function siteOnly(row: BenchRow): boolean {
   return Boolean(row.site) && !row.ecourtsUrl;
 }
@@ -50,15 +52,27 @@ export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
   return codes;
 }
 
-export async function getCaseTypes(benchId: number): Promise<BenchCaseTypes> {
+/** `source: "ecourts"`: eCourts' types even for a bench searched on its court's site first. */
+export async function getCaseTypes(benchId: number, source?: "ecourts"): Promise<BenchCaseTypes> {
   const row = await benchRow(benchId);
   if (siteOnly(row)) return siteCaseTypes(row);
+  const court = source === "ecourts" ? undefined : await courtSearchOf(row);
   const bench = await benchCodes(benchId);
+  const courtTypes = court && (await courtCaseTypes(row, court, () => fetchCaseTypes(bench)));
+  if (courtTypes) return courtTypes;
   try {
-    return { benchId, caseTypes: await fetchCaseTypes(bench) };
+    return { benchId, caseTypes: await fetchCaseTypes(bench), ...(court ? { courtSiteDown: true } : {}) };
   } catch (error) {
     throw new HttpError(502, `Could not read eCourts: ${error instanceof Error ? error.message : error}`);
   }
+}
+
+/** The court site's CAPTCHA for one search, on a bench searched there first. */
+export async function getCourtCaptcha(benchId: number): Promise<CourtCaptcha> {
+  const row = await benchRow(benchId);
+  const court = await courtSearchOf(row);
+  if (!court) throw new HttpError(404, "This bench is not searched on its court's website.");
+  return courtCaptcha(row, court);
 }
 
 export interface CaseQuery {
@@ -76,13 +90,32 @@ export async function caseKeyOf(query: CaseQuery): Promise<CaseKey> {
 }
 
 /** A new search: the stored answer if it will do, else a place in line (and maybe the search itself). */
+/** How a search is asked: the court-site CAPTCHA, or eCourts after the court's site failed. */
+export interface SearchOptions extends Partial<Omit<CourtAttempt, "refresh">> {
+  refresh: boolean;
+  client: string;
+  source?: "ecourts";
+  /** The case type's name on the court's site, matched to eCourts' code (source=ecourts). */
+  typeName?: string;
+}
+
 export async function searchCase(
-  query: CaseQuery,
-  { refresh, client }: { refresh: boolean; client: string },
+  asked: CaseQuery,
+  { refresh, client, visitId, captcha, source, typeName: askedTypeName }: SearchOptions,
   fetcher: CaseFetcher = ecourtsFetcher,
 ): Promise<CaseSearchResponse> {
-  const row = await benchRow(query.benchId);
-  if (siteOnly(row)) return siteSearchCase(row, query, refresh);
+  const row = await benchRow(asked.benchId);
+  if (siteOnly(row)) return siteSearchCase(row, asked, refresh);
+  const court = await courtSearchOf(row);
+  let typeName = askedTypeName;
+  if (court && source !== "ecourts") {
+    const first = await courtFirstSearch(row, court, asked, { visitId, captcha, refresh });
+    if ("answer" in first) return first.answer;
+    typeName = first.fallback;
+  }
+  // A case type named on the court's site, searched on eCourts: eCourts' own code for it.
+  const query =
+    court && typeName ? { ...asked, caseType: await ecourtsTypeFor(await benchCodes(row.id), typeName) } : asked;
   if (!/^\d{1,5}$/.test(query.caseType)) throw new HttpError(400, "Invalid query — caseType: must be a case type code");
   const k = await caseKeyOf(query);
   // One round trip for all three (they run side by side on the pool).

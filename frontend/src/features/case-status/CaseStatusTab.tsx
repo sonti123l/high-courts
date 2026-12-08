@@ -1,6 +1,6 @@
 import type { Court } from "@highcourts/shared";
-import { useEffect } from "react";
-import { type CaseQuery, queryKeyOf, sameQuery } from "./api";
+import { useEffect, useRef } from "react";
+import { type CaseQuery, queryKeyOf, type SearchAsk, sameQuery } from "./api";
 import { CaseResultView } from "./components/CaseResultView";
 import { CaseSearchForm } from "./components/CaseSearchForm";
 import { RecentSearches } from "./components/RecentSearches";
@@ -27,14 +27,18 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
   const shown = state.status === "idle" ? query : state.query;
   const types = useCaseTypes(shown?.benchId ?? court.benches[0].id).state;
   const label = shown ? caseLabel(shown, types.status === "ready" ? types.types : undefined) : "";
-  const source = caseSourceOf(court, shown?.benchId);
+  const source = caseSourceOf(court, shown?.benchId, types.status === "ready" && types.courtSite);
+  // The court site's CAPTCHA typed in the form rides beside the case put in the URL (it is used once).
+  const pendingAsk = useRef<Omit<SearchAsk, "refresh"> | undefined>(undefined);
 
   // The URL decides what is shown: a case put there by the form, a recent chip, the back button
   // or a shared link is searched. Keyed on the values, not the object, which is new every render.
   const key = query ? queryKeyOf(query) : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the case in the URL changes
   useEffect(() => {
-    if (query) search(query);
+    const ask = pendingAsk.current;
+    pendingAsk.current = undefined;
+    if (query) search(query, ask);
     else cancel();
   }, [key]);
 
@@ -46,7 +50,11 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
 
   // Searching the case already in the URL would not change the URL, so search it directly, and
   // ask the source afresh: searching the same case again means "is there anything new?".
-  const runSearch = (q: CaseQuery) => (query && sameQuery(q, query) ? search(q, { refresh: true }) : onQuery(q));
+  const runSearch = (q: CaseQuery, ask?: Omit<SearchAsk, "refresh">) => {
+    if (query && sameQuery(q, query)) return search(q, { refresh: true, ...ask });
+    pendingAsk.current = ask;
+    onQuery(q);
+  };
   const searching = state.status === "loading";
   // The case on screen: the one found, or the one being refreshed.
   const found = state.status === "found" ? state : state.status === "loading" ? state.previous : undefined;

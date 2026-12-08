@@ -15,6 +15,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://aphc.gov.in/Hcdbs/search.jsp",
     displayBoard: { url: "https://aphc.gov.in/Hcdbs/displayboard.jsp" },
     roster: { url: "https://aphc.gov.in/Hcdbs/upload/roster.pdf", note: "PDF" },
+    caseStatusUrl: "https://digi-courts.aphc.ap.gov.in/csis_ap/",
     benches: [
       {
         name: "Principal Bench",
@@ -48,6 +49,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://hcmadras.tn.gov.in/cause_list_mhc.php",
     displayBoard: { url: "https://hcmadras.tn.gov.in/display_board_mdu.php", note: "Madurai Bench display board" },
     roster: { url: "https://hcmadras.tn.gov.in/sitting_arrangements.php", note: "Sitting arrangements" },
+    caseStatusUrl: "https://hcmadras.tn.gov.in/case_status_mas.php",
     benches: [
       {
         name: "Principal Bench",
@@ -111,6 +113,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://www.allahabadhighcourt.in/apps/status_ccms/index.php/causelist",
     displayBoard: { url: "https://courtview2.allahabadhighcourt.in/" },
     roster: { url: "https://www.allahabadhighcourt.in/calendar/itemWiseList.jsp?group=11" },
+    caseStatusUrl: "https://www.allahabadhighcourt.in/apps/status_ccms/",
     benches: [
       {
         name: "Principal Bench",
@@ -224,6 +227,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://highcourt.cg.gov.in/clists/index.php",
     displayBoard: { url: "https://highcourt.cg.gov.in/hcbspcourtview/court1.php" },
     roster: { url: "https://highcourt.cg.gov.in/noti/roster.php" },
+    caseStatusUrl: "https://highcourt.cg.gov.in/hcbilaspurweb/case_status_new.php",
     benches: [
       {
         name: "Principal Bench",
@@ -239,6 +243,7 @@ export const seedCourts: SeedCourt[] = [
     stateCodes: ["ar", "as", "mz", "nl"],
     websiteCauseListUrl: "https://ghconline.gov.in/index.php/consolidated-cause-list/",
     displayBoard: { url: "https://ghcservices.assam.gov.in/ghc_display/index.php" },
+    caseStatusUrl: "https://ghcservices.assam.gov.in/casestatus/",
     benches: [
       {
         name: "Principal Seat, Guwahati",
@@ -286,6 +291,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://highcourt.hp.gov.in/causelist/netbd.php",
     displayBoard: { url: "https://highcourt.hp.gov.in/websitedisplay/hcscreen.php" },
     roster: { url: "https://highcourt.hp.gov.in/", note: "Court home page — the roster is not linked directly" },
+    caseStatusUrl: "https://highcourt.hp.gov.in/",
     benches: [
       {
         name: "Principal Bench",
@@ -391,6 +397,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: null,
     displayBoard: { url: "https://patnahighcourt.gov.in/online_display_board" },
     roster: { url: "https://patnahighcourt.gov.in/Constitutions_of_benches", note: "Constitution of benches" },
+    caseStatusUrl: "https://patnahighcourt.gov.in/casesearch/main_case_no",
     benches: [
       {
         name: "Principal Bench",
@@ -406,6 +413,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: null,
     displayBoard: { url: "https://hcraj.nic.in/displayboard/jodhpur.php", note: "Jodhpur (principal seat)" },
     roster: { url: "https://hcraj.nic.in/hcraj/rosterJodhpur.php", note: "Jodhpur (principal seat)" },
+    caseStatusUrl: "https://hcraj.nic.in/cishcraj-jdp/",
     benches: [
       {
         name: "Jaipur Bench",
@@ -427,6 +435,7 @@ export const seedCourts: SeedCourt[] = [
     name: "Sikkim High Court",
     stateCodes: ["sk"],
     websiteCauseListUrl: null,
+    caseStatusUrl: "https://hcs.gov.in/hcs/hcourt/hg_case_search",
     benches: [
       {
         name: "Principal Bench",
