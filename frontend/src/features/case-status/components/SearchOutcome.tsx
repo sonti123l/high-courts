@@ -1,9 +1,9 @@
-import { Clock, ExternalLink, FileSearch, RotateCw, SearchX, TriangleAlert } from "lucide-react";
+import { Clock, ExternalLink, FileSearch, KeyRound, RotateCw, SearchX, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SearchState } from "../hooks/useCaseSearch";
 import { type CaseSource, capitalised } from "../lib/case-source";
 
-type Outcome = Extract<SearchState, { status: "idle" | "notFound" | "limited" | "error" }>;
+type Outcome = Extract<SearchState, { status: "idle" | "notFound" | "limited" | "error" | "captcha" }>;
 
 /**
  * Seconds left until `retryAt`; at zero, `onDue` runs once, and only while the page is in view
@@ -60,6 +60,13 @@ export function SearchOutcome({
       title: "eCourts is busy",
       text: "",
       retry: true,
+    },
+    captcha: {
+      Icon: KeyRound,
+      tone: "bg-muted text-muted-foreground",
+      title: "Type the code from the court's website",
+      text: "",
+      retry: false,
     },
     error: {
       Icon: TriangleAlert,

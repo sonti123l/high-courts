@@ -17,7 +17,19 @@ export const searchQuery = z.object({
     .enum(["1", "0"])
     .optional()
     .transform((v) => v === "1"),
+  /** Court site first (see court-first.ts): the visit its CAPTCHA came from, and what the visitor typed. */
+  visit: z.string().uuid("is not a CAPTCHA visit").optional(),
+  captcha: z
+    .string()
+    .regex(/^[A-Za-z0-9]{1,12}$/, "must be the letters and digits in the picture")
+    .optional(),
+  /** "ecourts": the court's site did not answer, search eCourts; `typeName` names the case type. */
+  source: z.enum(["ecourts"]).optional(),
+  typeName: z.string().max(80).optional(),
 });
+
+/** GET /api/case-status/benches/:id/case-types */
+export const caseTypesQuery = z.object({ source: z.enum(["ecourts"]).optional() });
 
 /** GET /api/case-status/search/jobs/:jobId */
 export const jobParam = z.object({ jobId: z.string().uuid("is not a search id") });

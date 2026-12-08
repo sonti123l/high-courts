@@ -16,11 +16,14 @@ import { sikkimCauseLists } from "./sikkim/cause-lists.js";
 import type { OfficialSite, SiteBenchRef } from "./types.js";
 import { uttarakhandCauseLists } from "./uttarakhand/cause-lists.js";
 
-export type { CaseQuery, OfficialSite, SiteBenchRef } from "./types.js";
+export { courtSearchAt } from "./court-searches.js";
+export type { CaseQuery, CourtBenchRef, CourtSearch, OfficialSite, SiteBenchRef } from "./types.js";
+export { CaptchaRejected } from "./types.js";
 
 /**
  * Every reader, by the name benches.site uses. Delhi and MP are their courts' only source; the
- * others back up eCourts for courts it covers (read when eCourts does not answer).
+ * others back up eCourts for courts it covers (read when eCourts does not answer). The courts'
+ * own case searches, tried before eCourts, are listed in court-searches.ts.
  */
 const SITES: Record<string, OfficialSite> = {
   delhi: { causeLists: delhiCauseLists, caseTypes: delhiCaseTypes, searchCase: delhiSearchCase },
