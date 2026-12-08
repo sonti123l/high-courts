@@ -15,8 +15,9 @@ export const highCourts = pgTable("high_courts", {
   rosterUrl: text("roster_url"),
   rosterNote: text("roster_note"),
   /**
-   * The court's own case-status search, for courts that have one. Offered to visitors when eCourts
-   * cannot answer a case search; these searches have a CAPTCHA, which the visitor fills in.
+   * The court's own case-status search, for courts that have one: searched before eCourts where
+   * there is a reader for it (official-sites/court-searches.ts, by this address's host), and
+   * offered to visitors as a link when a search cannot be answered.
    */
   caseStatusUrl: text("case_status_url"),
   ...timestamps,

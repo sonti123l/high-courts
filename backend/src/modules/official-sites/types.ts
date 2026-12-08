@@ -1,5 +1,6 @@
 import type { CaseRecord, CaseType, CauseListEntry } from "@highcourts/shared";
 import type { ListDocument } from "./list-page.js";
+import type { VisitState } from "./visit.js";
 
 /** A bench read from its court's own website (a benches row with `site` set). */
 export interface SiteBenchRef {
@@ -37,4 +38,47 @@ export interface OfficialSite {
   caseTypes?(bench: SiteBenchRef): Promise<CaseType[]>;
   /** …and the cases matching a number ([] when there is none). */
   searchCase?(bench: SiteBenchRef, query: CaseQuery): Promise<CaseRecord[]>;
+}
+
+/** The site's CAPTCHA, to show the visitor, and the visit it belongs to. */
+export interface CaptchaStart {
+  /** A data: URL. */
+  image: string;
+  state: VisitState;
+}
+
+/** A bench as its court's own case search sees it. */
+export interface CourtBenchRef {
+  id: number;
+  /** benches.name, e.g. "Madurai Bench": tells benches apart on a court's shared search page. */
+  name: string;
+}
+
+/** What the visitor answered to the court's CAPTCHA, and the visit it was drawn in. */
+export interface CaptchaAnswer {
+  state: VisitState;
+  answer: string;
+}
+
+/**
+ * A High Court's own case search by number, searched before eCourts (court-searches.ts lists
+ * them by the address of the court's case-status page). Where the court puts a CAPTCHA in front
+ * of it, the visitor reads the CAPTCHA and types it; nothing here reads it for them.
+ */
+export interface CourtSearch {
+  /** Whether it serves this bench, when the court has benches it does not search. Default: all. */
+  covers?(bench: CourtBenchRef): boolean;
+  /** The case types the court's search takes (its own codes). Omitted: eCourts' short names ("WP"). */
+  caseTypes?(bench: CourtBenchRef): Promise<CaseType[]>;
+  /** Opens the search page in a new visit and fetches its CAPTCHA. Omitted: the search has none. */
+  start?(bench: CourtBenchRef): Promise<CaptchaStart>;
+  /** The cases matching the number ([] when there is none), with the visitor's answer if it has a CAPTCHA. */
+  search(bench: CourtBenchRef, query: CaseQuery, captcha?: CaptchaAnswer): Promise<CaseRecord[]>;
+}
+
+/** The site refused the visitor's CAPTCHA answer. */
+export class CaptchaRejected extends Error {
+  constructor() {
+    super("The code did not match the picture.");
+  }
 }

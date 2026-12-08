@@ -27,6 +27,17 @@ export async function getCourtRow(id: number): Promise<HighCourtRow> {
   return court;
 }
 
+const caseStatusUrls = new Map<number, { url: string | null; until: number }>();
+
+/** The court's own case-status page (high_courts.case_status_url); kept for a few minutes, as every case search asks. */
+export async function courtCaseStatusUrl(id: number): Promise<string | null> {
+  const hit = caseStatusUrls.get(id);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const url = (await getCourtRow(id)).caseStatusUrl;
+  caseStatusUrls.set(id, { url, until: Date.now() + 5 * 60_000 });
+  return url;
+}
+
 export async function getCourt(id: number): Promise<Court> {
   const [court, benches] = await Promise.all([getCourtRow(id), listBenches({ highCourtId: id })]);
   return toCourt(court, benches);

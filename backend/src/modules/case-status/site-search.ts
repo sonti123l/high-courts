@@ -16,7 +16,7 @@ import { keyOf } from "./case-key.js";
 const NOT_OFFERED = "Case status is not available for this court yet.";
 
 /** The stored-answer key: "site:<bench id>:-:…", which no eCourts key can equal. */
-const siteKey = (benchId: number, q: CaseQuery): CaseKey => ({
+export const siteKey = (benchId: number, q: CaseQuery): CaseKey => ({
   state: "site",
   dist: String(benchId),
   court: "-",

@@ -14,7 +14,7 @@ export async function fetchDirect(url: URL, req: ProxyRequest, dispatcher?: Disp
     const value = req.headers.get(name);
     if (value) headers[name] = value;
   }
-  const cookie = cookieHeader(url);
+  const cookie = cookieHeader(url, req.jar);
   if (cookie) headers.cookie = cookie;
 
   const res = await fetch(url, {
@@ -26,6 +26,6 @@ export async function fetchDirect(url: URL, req: ProxyRequest, dispatcher?: Disp
     dispatcher,
   });
   const resHeaders = new Headers([...res.headers]);
-  storeCookies(url, resHeaders);
+  storeCookies(url, resHeaders, req.jar);
   return { status: res.status, headers: resHeaders, body: new Uint8Array(await res.arrayBuffer()) };
 }

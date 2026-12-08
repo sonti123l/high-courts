@@ -18,6 +18,9 @@ export const listKey = (bench: Bench): EcourtsBenchCodes =>
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** How long eCourts is waited for when the court's own site can answer instead (eCourts answers in seconds when well). */
+const BACKED_UP_TIMEOUT_MS = 25_000;
+
 /** The lists a bench published for a date, from its court's own site (benches.site). */
 async function readFromSite(benchId: number, date: string): Promise<CauseListEntry[]> {
   const { site, bench } = siteOf(await getBench(benchId));
@@ -32,7 +35,8 @@ async function readFromSite(benchId: number, date: string): Promise<CauseListEnt
 async function readLists(bench: Bench, date: string): Promise<Omit<SavedList, "fetchedAt">> {
   if (bench.source !== "ecourts") return { entries: await readFromSite(bench.id, date) };
   try {
-    return { entries: parseCauseLists((await queryCauseLists(bench, date)).text, bench) };
+    const timeout = bench.backupLink ? BACKED_UP_TIMEOUT_MS : undefined;
+    return { entries: parseCauseLists((await queryCauseLists(bench, date, timeout)).text, bench) };
   } catch (ecourtsError) {
     if (!bench.backupLink) throw ecourtsError;
     try {

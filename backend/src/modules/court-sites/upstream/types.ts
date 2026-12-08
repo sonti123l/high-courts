@@ -5,6 +5,11 @@ export interface ProxyRequest {
   headers: Headers;
   /** How long to wait for the site (direct fetches): for the rare answer that is slow to build. */
   timeoutMs?: number;
+  /**
+   * A visit's own cookies, used instead of the site's shared jar: a search behind a CAPTCHA the
+   * visitor types must keep its session apart from everyone else's (official-sites/visit.ts).
+   */
+  jar?: Map<string, string>;
 }
 
 /** The court site's answer. */
