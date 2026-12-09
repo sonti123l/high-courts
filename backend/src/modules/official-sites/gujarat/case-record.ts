@@ -1,6 +1,6 @@
 import type { CasePageSection, CaseRecord } from "@highcourts/shared";
 import { squash } from "../../case-status/parse/html.js";
-import { blockLines } from "../mp/case-record.js";
+import { jsonText } from "../json-case.js";
 
 /**
  * A Gujarat High Court case from GetData's JSON: `data` is a list of one-key objects, each a
@@ -36,7 +36,8 @@ const TITLES: Record<string, string> = {
 /** Internal ids and codes the page does not show. */
 const HIDDEN = /^(ccin|cino|rnum|srno|advcd|classcode|litiganttypecode|mccin|tref)/i;
 
-const text = (v: unknown) => (v == null ? "" : blockLines(String(v)).join("\n").trim());
+/** A value as text: HTML as lines, nested lists and objects spelled out (json-case.ts). */
+const text = (v: unknown) => jsonText(v);
 /** "casedescriptionlm" → "casedescription" → "Casedescription"; "LCJUDGEMENTDATE" → "Lcjudgementdate". */
 const label = (key: string) => {
   const k = key.replace(/(lmcp|lm|oh)$/i, "");

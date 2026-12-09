@@ -59,9 +59,11 @@ function casePage(bench: CourtBenchRef, html: string): CasePageSection[] {
       }))
       .filter((f) => f.label && f.value);
     if (fields.length) sections.push({ kind: "fields", title, fields });
-    if (/<table/i.test(block)) {
-      const tables = htmlCaseRecord(bench, block, { base: SITE, benchName: "", caseNumber: "" }).sections;
-      sections.push(...tables.map((s) => ({ ...s, title })));
+    // The rest of the block (its tables, and any text not read as fields above).
+    const rest = block.replace(/<h3[^>]*>[\s\S]*?<\/h3>/i, "").replace(LABEL_VALUE, "");
+    if (blockLines(rest).length) {
+      const more = htmlCaseRecord(bench, rest, { base: SITE, benchName: "", caseNumber: "" }).sections;
+      sections.push(...more.map((s) => ({ ...s, title: s.title === "Details" ? title : s.title })));
     }
   }
   return sections;

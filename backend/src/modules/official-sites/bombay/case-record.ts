@@ -7,11 +7,29 @@ import { blockLines } from "../mp/case-record.js";
  * (label | value) rather than a table: its heading line ("Case No. WP/1000/2024 with CNR No. …
  * was filed on … by … against …") and its fields.
  */
+/** Where the "Case Details" tab is in the page: its <div>, from its opening tag to the matching close. */
+function detailsTab(page: string): { start: number; end: number } | null {
+  const id = page.indexOf('id="cn_CaseNoUpdates"');
+  if (id < 0) return null;
+  const start = page.lastIndexOf("<div", id);
+  let depth = 0;
+  for (const m of page.slice(start).matchAll(/<div\b|<\/div\s*>/gi)) {
+    depth += m[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return { start, end: start + (m.index ?? 0) + m[0].length };
+  }
+  return { start, end: page.length };
+}
+
+/** The page without its "Case Details" tab (read into fields by bombayCaseDetails), for the rest. */
+export function withoutCaseDetails(page: string): string {
+  const tab = detailsTab(page);
+  return tab ? page.slice(0, tab.start) + page.slice(tab.end) : page;
+}
+
 export function bombayCaseDetails(page: string): { fields: LabelledValue[]; heading: string } | null {
-  const start = page.indexOf('id="cn_CaseNoUpdates"');
-  if (start < 0) return null;
-  const end = page.indexOf('class="card tab-pane', start + 1);
-  const tab = page.slice(start, end > 0 ? end : undefined).replace(/<!--[\s\S]*?-->/g, "");
+  const where = detailsTab(page);
+  if (!where) return null;
+  const tab = page.slice(where.start, where.end).replace(/<!--[\s\S]*?-->/g, "");
   const heading = squash(blockLines(tab.match(/class="card-header">([\s\S]*?)<\/div>/)?.[1] ?? "").join(" "));
   const fields: LabelledValue[] = [];
   for (const [, label, value] of tab.matchAll(

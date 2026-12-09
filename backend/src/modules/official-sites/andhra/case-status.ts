@@ -1,5 +1,6 @@
 import type { CaseRecord, LabelledValue } from "@highcourts/shared";
 import { squash } from "../../case-status/parse/html.js";
+import { jsonRest } from "../json-case.js";
 import { type CaptchaAnswer, CaptchaRejected, type CaseQuery, type CourtBenchRef, type CourtSearch } from "../types.js";
 import { SiteVisit } from "../visit.js";
 
@@ -41,6 +42,9 @@ const FIELDS: [keyof Answer & string, string][] = [
   ["disptype", "Disposal type"],
 ];
 
+/** Keys shown above, or used for the case number and title. */
+const SHOWN = new Set([...FIELDS.map(([k]) => k), "maincasenum", "error"]);
+
 const unset = (v: string | undefined) => !v || v === "-" || v === "null" || /^01\/01\/(1900|5000)$/.test(v);
 
 function record(query: CaseQuery, a: Answer): CaseRecord {
@@ -54,7 +58,8 @@ function record(query: CaseQuery, a: Answer): CaseRecord {
     caseNumber: shown("maincasenum") || `${query.caseType}/${query.caseNumber}/${query.year}`,
     title: shown("respondent") ? `${shown("petitioner")} Vs ${shown("respondent")}` : shown("petitioner"),
     benchName: "High Court of Andhra Pradesh",
-    sections: [{ kind: "fields", title: "Case details", fields }],
+    // Everything else the court answered (history, orders, other parties…), so nothing is left out.
+    sections: [{ kind: "fields", title: "Case details", fields }, ...jsonRest(a, SHOWN, "More details")],
   };
 }
 
