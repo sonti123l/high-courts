@@ -109,7 +109,11 @@ export function htmlCaseRecord(
   html: string,
   { base, benchName, caseNumber }: { base: string; benchName: string; caseNumber: string },
 ): CaseRecord {
-  const clean = html.replace(/<!--[\s\S]*?-->|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "");
+  // The site's own menus, banner and footer are not part of the case.
+  const clean = html.replace(
+    /<!--[\s\S]*?-->|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav\b[\s\S]*?<\/nav>|<header\b[\s\S]*?<\/header>|<footer\b[\s\S]*?<\/footer>/gi,
+    "",
+  );
   const sections = sectionsOf(bench, clean, base);
   if (!sections.length) sections.push({ kind: "text", title: "Details", text: textIn(clean) });
   const petitioner = field(sections, /petitioner|appellant/i).split("\n")[0];

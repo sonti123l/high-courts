@@ -1,10 +1,35 @@
 import { HttpError } from "../../shared/http/http-error.js";
 import { getBench } from "../benches/benches.service.js";
 import { fetchFromCourtSite } from "../court-sites/upstream/index.js";
+import type { ProxyRequest } from "../court-sites/upstream/types.js";
 import { courtCaseStatusUrl } from "../courts/courts.service.js";
 import { siteOf } from "./index.js";
 
 const REDIRECT = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * PDFs a court's page opens by posting a form (Andhra Pradesh's orders): their address carries the
+ * form's fields, which are posted to it the same way.
+ */
+const POSTED = new Set([
+  "digi-courts.aphc.ap.gov.in/csis_ap/sdcorderpdf.action",
+  "digi-courts.aphc.ap.gov.in/csis_ap/sdceorderpdf.action",
+]);
+
+/** The request for a PDF: a GET, or the form post the court's page sends for it. */
+function pdfRequest(target: URL): { url: URL; req: ProxyRequest } {
+  if (!POSTED.has(target.host + target.pathname))
+    return { url: target, req: { method: "GET", headers: new Headers() } };
+  const body = new TextEncoder().encode(target.searchParams.toString());
+  return {
+    url: new URL(target.origin + target.pathname),
+    req: {
+      method: "POST",
+      headers: new Headers({ "content-type": "application/x-www-form-urlencoded" }),
+      body: body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer,
+    },
+  };
+}
 const MAX_REDIRECTS = 3;
 
 /** Which PDF: its address on the site, or the reader's key for one the site links with an expiring address. */
@@ -30,7 +55,8 @@ export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Ar
   if (!hosts.includes(target.hostname)) {
     throw new HttpError(400, "That file is not on this bench's court site");
   }
-  let res = await fetchFromCourtSite(target, { method: "GET", headers: new Headers() });
+  const first = pdfRequest(target);
+  let res = await fetchFromCourtSite(first.url, first.req);
   // A link that redirects to a signed download on the same site (Bombay's orders) is followed.
   for (let hop = 0; hop < MAX_REDIRECTS && REDIRECT.has(res.status); hop++) {
     const next = new URL(res.headers.get("location") ?? "", target);
