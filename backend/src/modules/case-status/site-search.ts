@@ -15,11 +15,17 @@ import { keyOf } from "./case-key.js";
 
 const NOT_OFFERED = "Case status is not available for this court yet.";
 
-/** The stored-answer key: "site:<bench id>:-:…", which no eCourts key can equal. */
+/**
+ * How court-site answers are read. Raised when a reader starts showing more of the case, so an
+ * answer stored by the older reader is never served again (Dec 2026: v2, the full case page).
+ */
+const SITE_ANSWERS = "v2";
+
+/** The stored-answer key: "site:<bench id>:v2:…", which no eCourts key can equal. */
 export const siteKey = (benchId: number, q: CaseQuery): CaseKey => ({
   state: "site",
   dist: String(benchId),
-  court: "-",
+  court: SITE_ANSWERS,
   ...q,
 });
 
