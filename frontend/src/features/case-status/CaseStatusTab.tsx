@@ -58,6 +58,14 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
   const searching = state.status === "loading";
   // The case on screen: the one found, or the one being refreshed.
   const found = state.status === "found" ? state : state.status === "loading" ? state.previous : undefined;
+  // A case the court's site did not have (or did not answer for), found on eCourts: say so.
+  const fromEcourts = Boolean(source.thenEcourts && found?.origin === "ecourts");
+  const foundSource = fromEcourts ? caseSourceOf(court, shown?.benchId) : source;
+  const foundNotice =
+    found?.notice ??
+    (fromEcourts
+      ? "The High Court's website did not have this case or did not answer, so it came from eCourts."
+      : undefined);
 
   return (
     // One scroll for the whole tab: the form scrolls away and the case gets the screen, while
@@ -74,10 +82,10 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
             key={queryKeyOf(found.query)}
             result={found.result}
             fetchedAt={found.fetchedAt}
-            notice={found.notice}
+            notice={foundNotice}
             refreshing={searching}
             refreshError={found.refreshError}
-            source={source}
+            source={foundSource}
             onRefresh={() => search(found.query, { refresh: true })}
           />
         ) : state.status === "loading" ? (

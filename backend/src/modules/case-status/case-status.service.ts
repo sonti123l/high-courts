@@ -3,7 +3,7 @@ import type { BenchRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
 import { getBench } from "../benches/benches.service.js";
 import { type EcourtsBenchCodes, parseEcourtsBenchUrl } from "../benches/ecourts-url.js";
-import { answerForJob, answerFrom, limitedError, staleOr } from "./answers.js";
+import { answerForJob, answerFrom, limitedError, NOT_FOUND, staleOr } from "./answers.js";
 import { isUsable, readResult } from "./case-cache.js";
 import { type CaseKey, keyOf } from "./case-key.js";
 import { fetchCaseTypes } from "./case-types.js";
@@ -108,14 +108,16 @@ export async function searchCase(
   if (siteOnly(row)) return siteSearchCase(row, asked, refresh);
   const court = await courtSearchOf(row);
   let typeName = askedTypeName;
+  let notOnCourtSite = false;
   if (court && source !== "ecourts") {
-    const first = await courtFirstSearch(row, court, asked, { visitId, captcha, refresh });
+    const ecourtsTypes = async () => fetchCaseTypes(await benchCodes(row.id));
+    const first = await courtFirstSearch(row, court, asked, { visitId, captcha, refresh }, ecourtsTypes);
     if ("answer" in first) return first.answer;
     typeName = first.fallback;
+    notOnCourtSite = first.reason === "not-found";
   }
   // A case type named on the court's site, searched on eCourts: eCourts' own code for it.
-  const query =
-    court && typeName ? { ...asked, caseType: await ecourtsTypeFor(await benchCodes(row.id), typeName) } : asked;
+  const query = court && typeName ? { ...asked, caseType: await ecourtsCode(row.id, typeName, notOnCourtSite) } : asked;
   if (!/^\d{1,5}$/.test(query.caseType)) throw new HttpError(400, "Invalid query — caseType: must be a case type code");
   const k = await caseKeyOf(query);
   // One round trip for all three (they run side by side on the pool).
@@ -139,6 +141,19 @@ export async function searchCase(
   const now = await advance(job.id, fetcher);
   if (!now) throw new HttpError(502, "The search was lost. Please try again.");
   return answerForJob(now);
+}
+
+/**
+ * eCourts' code for a case type named on the court's site. When the court's site had no such case
+ * and eCourts has no such type, the answer is simply that there is no such case.
+ */
+async function ecourtsCode(benchId: number, typeName: string, notOnCourtSite: boolean): Promise<string> {
+  try {
+    return await ecourtsTypeFor(await benchCodes(benchId), typeName);
+  } catch (error) {
+    if (notOnCourtSite && error instanceof HttpError && error.status === 409) throw new HttpError(404, NOT_FOUND);
+    throw error;
+  }
 }
 
 /** "How is my search doing?": moves the line one step and answers for the job. */

@@ -15,7 +15,8 @@ export const caseStatusRoutes = new Hono()
   .get("/benches/:id/case-types", validate("param", idParam), validate("query", caseTypesQuery), async (c) => {
     const types = await getCaseTypes(c.req.valid("param").id, c.req.valid("query").source);
     // eCourts' types standing in for a court site that did not answer: kept briefly, to try the site again soon.
-    const keep = types.courtSiteDown ? "max-age=60, s-maxage=300" : "max-age=3600, s-maxage=86400";
+    // Browsers keep the list only minutes, so a court moved to its own site shows up soon.
+    const keep = types.courtSiteDown ? "max-age=60, s-maxage=300" : "max-age=300, s-maxage=86400";
     c.header("Cache-Control", `public, ${keep}, stale-while-revalidate=86400`);
     return c.json(types);
   })

@@ -12,7 +12,9 @@ export const NOT_FOUND = "No case found with this case type, number and year.";
 /** A stored answer as the API's answer, or the "no such case" error. */
 export function answerFrom(row: CaseStatusResultRow, source: Done["source"]): Done {
   if (row.outcome !== "found" || !row.result) throw new HttpError(404, NOT_FOUND);
-  return { status: "done", result: row.result, fetchedAt: row.fetchedAt.toISOString(), source };
+  // A court site's answers are stored under "site:…" keys (site-search.ts), eCourts' under its codes.
+  const origin = row.key.startsWith("site:") ? "court-site" : "ecourts";
+  return { status: "done", result: row.result, fetchedAt: row.fetchedAt.toISOString(), source, origin };
 }
 
 /** When eCourts can't answer, a case found earlier is better than an error: shown, marked as old. */
