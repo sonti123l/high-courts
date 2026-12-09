@@ -20,6 +20,11 @@ export const causeListsRoutes = new Hono()
   .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
     const { date, filename, ...bench } = c.req.valid("query");
     const result = await causeListPdf(bench, date, filename);
+    if (!result.ok && result.redirect) {
+      // eCourts will not serve it: the court's own copy (read live, so kept only briefly).
+      c.header("Cache-Control", "public, max-age=600, s-maxage=600");
+      return c.redirect(result.redirect, 307);
+    }
     if (!result.ok) throw new HttpError(result.unavailable ? 404 : 502, result.message);
     return c.body(result.pdf as Uint8Array<ArrayBuffer>, 200, {
       "Content-Type": "application/pdf",

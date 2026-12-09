@@ -7,7 +7,7 @@ import { CourtFrame } from "../court-site/CourtFrame";
 import { CourtHeader } from "./components/CourtHeader";
 import { MissingSection } from "./components/MissingSection";
 import { SectionTabs } from "./components/SectionTabs";
-import type { CourtSearch } from "./court-search";
+import { type CourtSearch, typeForUrl } from "./court-search";
 import { defaultSection, type Section } from "./sections";
 
 type Navigate = (search: CourtSearch, options: { replace: boolean }) => void;
@@ -51,7 +51,7 @@ function SectionContent({ court, section, ...url }: Props & { section: Section }
         {
           tab: "case-status",
           bench: q.benchId,
-          type: Number(q.caseType),
+          type: typeForUrl(q.caseType),
           no: Number(q.caseNumber),
           year: Number(q.year),
         },

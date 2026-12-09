@@ -21,8 +21,8 @@ import { siteKey } from "./site-search.js";
  * Case status from the High Court's own site first, eCourts second, for eCourts benches whose
  * court has a reader for its case search (official-sites/court-searches.ts). Where the court's
  * search has a CAPTCHA, the visitor gets it (courtCaptcha), types it, and the search runs in that
- * same visit; when the court's site does not answer, the frontend searches eCourts instead
- * (source=ecourts). A search without a CAPTCHA falls back to eCourts here (case-status.service).
+ * same visit. When the court's site has no such case, or does not answer, eCourts is searched
+ * (case-status.service): eCourts may hold cases, or details, the court's site does not.
  */
 
 /** How long a CAPTCHA stays usable; older visits are deleted. */
@@ -137,25 +137,34 @@ export async function courtSearchCase(
   }
   const result = { benchId: row.id, cases };
   await saveOutcome(k, { kind: "found", result, session: "" });
-  return { status: "done", result, fetchedAt: new Date().toISOString(), source: "court-site" };
+  return { status: "done", result, fetchedAt: new Date().toISOString(), source: "court-site", origin: "court-site" };
 }
 
+/** Why eCourts is searched after the court's site: it had no such case, or it did not answer. */
+export type FallbackReason = "not-found" | "site-down";
+
 /**
- * The court's own search first. A search without a CAPTCHA (nothing to ask the visitor again)
- * that the court's site fails goes to eCourts instead: `fallback` names its case type for that.
+ * The court's own search first. When it has no such case (404) or the site does not answer (502),
+ * eCourts is searched instead: `fallback` names the case type for that. A CAPTCHA to type (428),
+ * expired (410) or typed wrong (422) goes back to the visitor. `ecourtsTypes`: eCourts' types,
+ * for a court whose search takes eCourts' names (see courtCaseTypes).
  */
 export async function courtFirstSearch(
   row: BenchRow,
   search: CourtSearch,
   query: CaseQuery,
   attempt: CourtAttempt,
-): Promise<{ answer: CaseSearchResponse } | { fallback: string }> {
-  if (search.start) return { answer: await courtSearchCase(row, search, query, attempt) };
+  ecourtsTypes: () => Promise<CaseType[]>,
+): Promise<{ answer: CaseSearchResponse } | { fallback: string; reason: FallbackReason }> {
   try {
-    return { answer: await courtSearchCase(row, search, query, { refresh: attempt.refresh }) };
+    const asked = search.start ? attempt : { refresh: attempt.refresh };
+    return { answer: await courtSearchCase(row, search, query, asked) };
   } catch (error) {
+    if (!(error instanceof HttpError) || (error.status !== 404 && error.status !== 502)) throw error;
+    // The types are kept per server instance: this one may not have read them yet.
+    if (!courtTypeName(row.id, query.caseType)) await courtCaseTypes(row, search, ecourtsTypes);
     const name = courtTypeName(row.id, query.caseType);
-    if (!(error instanceof HttpError) || error.status !== 502 || !name) throw error;
-    return { fallback: name };
+    if (!name) throw error;
+    return { fallback: name, reason: error.status === 404 ? "not-found" : "site-down" };
   }
 }

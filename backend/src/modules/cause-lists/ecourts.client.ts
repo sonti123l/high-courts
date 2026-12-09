@@ -42,7 +42,14 @@ export async function queryCauseLists(bench: EcourtsBenchCodes, date: string, ti
  */
 export type PdfResult =
   | { ok: true; pdf: Uint8Array }
-  | { ok: false; unavailable: boolean; message: string; list?: { judges: string; listType: string } };
+  | {
+      ok: false;
+      unavailable: boolean;
+      message: string;
+      list?: { judges: string; listType: string };
+      /** The API path of the court's own copy of the list, to send the visitor to (backup-list.ts). */
+      redirect?: string;
+    };
 
 const htmlToText = (html: string) =>
   html

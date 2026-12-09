@@ -81,7 +81,9 @@ export function SearchOutcome({
     state.status === "idle"
       ? view.text
       : state.status === "notFound"
-        ? `${capitalised(source.name)} has no ${label}${source.ecourts ? " for this bench" : ""}. Check the case type, number and year.`
+        ? source.thenEcourts
+          ? `Neither ${source.name} nor eCourts has ${label}. Check the case type, number and year.`
+          : `${capitalised(source.name)} has no ${label}${source.ecourts ? " for this bench" : ""}. Check the case type, number and year.`
         : state.status === "limited"
           ? `${state.message} Searches you or others made before still open instantly. This search tries again by itself${left ? ` in ${clock(left)}` : ""}.`
           : state.message;
