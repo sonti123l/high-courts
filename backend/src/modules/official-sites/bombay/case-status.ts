@@ -4,7 +4,7 @@ import { htmlCaseRecord } from "../html-case.js";
 import { getJson } from "../http.js";
 import type { CaseQuery, CourtBenchRef, CourtSearch } from "../types.js";
 import { SiteVisit } from "../visit.js";
-import { bombayCaseDetails } from "./case-record.js";
+import { bombayCaseDetails, withoutCaseDetails } from "./case-record.js";
 
 /**
  * Bombay High Court's case status by number (bombayhighcourt.gov.in/bhc/casestatus/casenumber),
@@ -61,7 +61,8 @@ async function search(bench: CourtBenchRef, query: CaseQuery): Promise<CaseRecor
     if (/not found|no (record|case)/i.test(answer.message ?? "")) return [];
     throw new Error(`The Bombay High Court site answered: ${answer.message ?? "nothing"}`);
   }
-  const record = htmlCaseRecord(bench, answer.page, {
+  // The details tab is read into fields below; the rest of the page as htmlCaseRecord reads it.
+  const record = htmlCaseRecord(bench, withoutCaseDetails(answer.page), {
     base: PAGE,
     benchName: `Bombay High Court, ${bench.name}`,
     caseNumber: `${query.caseNumber}/${query.year}`,

@@ -5,21 +5,30 @@ import { sitePdfPath } from "./site-paths.js";
 import type { CourtBenchRef } from "./types.js";
 
 /**
- * A court site's case answer read generically: each table on it becomes a section, kept as the
- * site shows it. A table of "label | value" rows becomes fields; any other table stays a table,
- * its links to the court's documents opening through the API. Used by the CAPTCHA searches,
- * whose answer pages are simple tables.
+ * A court site's case answer read generically, losing nothing: each table on it becomes a section,
+ * kept as the site shows it, and the text between tables (headings with values, notes, status
+ * lines) is kept too, in its place. A table of "label | value" rows becomes fields; any other
+ * table stays a table, its links to the court's documents opening through the API.
  */
 
 const cellsOf = (row: string) => [...row.matchAll(/<t([hd])([^>]*)>([\s\S]*?)<\/t[hd]>/gi)];
 const textIn = (html: string) => blockLines(html).join("\n");
 
-/** Innermost tables first-to-last, each with the text just before it (its likely heading). */
-function tables(html: string): { html: string; before: string }[] {
-  const out: { html: string; before: string }[] = [];
+interface Table {
+  html: string;
+  /** The text just before it: its likely heading. */
+  before: string;
+  start: number;
+  end: number;
+}
+
+/** Innermost tables first-to-last, with where each is in the page. */
+function tables(html: string): Table[] {
+  const out: Table[] = [];
   for (const m of html.matchAll(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi)) {
-    const before = blockLines(html.slice(Math.max(0, (m.index ?? 0) - 400), m.index)).at(-1) ?? "";
-    out.push({ html: m[1], before });
+    const start = m.index ?? 0;
+    const before = blockLines(html.slice(Math.max(0, start - 400), start)).at(-1) ?? "";
+    out.push({ html: m[1], before, start, end: start + m[0].length });
   }
   return out;
 }
@@ -33,17 +42,21 @@ function cell(bench: CourtBenchRef, html: string, base: string): CaseCell {
   return url.host === new URL(base).host ? { text, pdfPath: sitePdfPath(bench, url.href) } : { text };
 }
 
-function section(bench: CourtBenchRef, table: { html: string; before: string }, base: string): CasePageSection | null {
+function section(bench: CourtBenchRef, table: Table, base: string): CasePageSection | null {
   const rows = [...table.html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, r]) => cellsOf(r));
   let title = table.before.length < 80 ? table.before : "";
   // A first row of one wide cell is the table's own heading.
   if (rows[0]?.length === 1 && rows.length > 1) title = squash(textIn(rows.shift()?.[0]?.[3] ?? "")) || title;
-  const filled = rows.filter((r) => r.some(([, , , html]) => textIn(html)));
+  // A row with only a link (an icon to an order) still has something in it.
+  const filled = rows.filter((r) => r.some(([, , , html]) => textIn(html) || /<a\b[^>]*href=/i.test(html)));
   if (!filled.length) return null;
   title ||= "Details";
   // A first row of headings over rows of data (Sr. No. | Date | …) is a table, not label/value pairs.
-  const headed = filled.length > 1 && filled[0].length > 2 && filled[0].every(([, tag]) => tag.toLowerCase() === "h");
-  const pairs = !headed && filled.every((r) => r.length % 2 === 0 && r.length <= 4);
+  const headed = filled.length > 1 && filled[0].length >= 2 && filled[0].every(([, tag]) => tag.toLowerCase() === "h");
+  // Label/value pairs only when every value has its label: otherwise a table keeps them all.
+  const labelled = (r: RegExpMatchArray[]) =>
+    r.every((c, i) => i % 2 === 1 || textIn(c[3]) || !textIn(r.at(i + 1)?.[3] ?? ""));
+  const pairs = !headed && filled.every((r) => r.length % 2 === 0 && r.length <= 4 && labelled(r));
   if (pairs && filled.some((r) => r.length >= 2)) {
     const fields: LabelledValue[] = filled.flatMap((r) => {
       const out: LabelledValue[] = [];
@@ -61,6 +74,32 @@ function section(bench: CourtBenchRef, table: { html: string; before: string }, 
   return { kind: "table", title, headers, rows: body };
 }
 
+/** Text outside the tables, as its own section; the line a table takes as its heading is left to it. */
+function between(html: string, heading: string | undefined): CasePageSection | null {
+  const lines = blockLines(html);
+  if (heading && squash(lines.at(-1) ?? "") === squash(heading)) lines.pop();
+  const text = lines.join("\n").trim();
+  return text ? { kind: "text", title: "Details", text } : null;
+}
+
+/** The page in order: its tables, and the text before, between and after them. */
+function sectionsOf(bench: CourtBenchRef, clean: string, base: string): CasePageSection[] {
+  const found = tables(clean);
+  if (!found.length) return [];
+  const out: CasePageSection[] = [];
+  let from = 0;
+  for (const t of found) {
+    const table = section(bench, t, base);
+    const gap = between(clean.slice(from, t.start), table && table.title === t.before ? t.before : undefined);
+    if (gap) out.push(gap);
+    if (table) out.push(table);
+    from = t.end;
+  }
+  const tail = between(clean.slice(from), undefined);
+  if (tail) out.push(tail);
+  return out;
+}
+
 /** The value of the first field whose label matches. */
 const field = (sections: CasePageSection[], label: RegExp) =>
   sections.flatMap((s) => (s.kind === "fields" ? s.fields : [])).find((f) => label.test(f.label))?.value ?? "";
@@ -71,9 +110,7 @@ export function htmlCaseRecord(
   { base, benchName, caseNumber }: { base: string; benchName: string; caseNumber: string },
 ): CaseRecord {
   const clean = html.replace(/<!--[\s\S]*?-->|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "");
-  const sections = tables(clean)
-    .map((t) => section(bench, t, base))
-    .filter((s): s is CasePageSection => s !== null);
+  const sections = sectionsOf(bench, clean, base);
   if (!sections.length) sections.push({ kind: "text", title: "Details", text: textIn(clean) });
   const petitioner = field(sections, /petitioner|appellant/i).split("\n")[0];
   const respondent = field(sections, /respondent/i).split("\n")[0];
