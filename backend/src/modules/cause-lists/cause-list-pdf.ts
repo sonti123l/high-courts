@@ -1,5 +1,6 @@
 import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
 import { downloadCauseListPdf, type PdfResult } from "./ecourts.client.js";
+import { backupListPath } from "./own-site/backup-list.js";
 import { fallbackPageFor } from "./own-site/fallback-pages.js";
 import { quickDownloadPdf } from "./own-site/quick-download.client.js";
 
@@ -10,14 +11,18 @@ import { quickDownloadPdf } from "./own-site/quick-download.client.js";
 const OWN_SITE_ATTEMPTS = 2;
 
 /**
- * One list's PDF: from eCourts, or, when eCourts lists it but will not serve it and the bench
- * has its court's own page set up (benches.fallback_cause_list_url), from that page.
+ * One list's PDF: from eCourts, or, when eCourts lists it but will not serve it, the court's own
+ * copy: from the bench's court-site reader (benches.site: `redirect` to it), or from the page set
+ * up for that (benches.fallback_cause_list_url).
  */
 export async function causeListPdf(bench: EcourtsBenchCodes, date: string, filename: string): Promise<PdfResult> {
   const fromEcourts = await downloadCauseListPdf(bench, date, filename);
   if (fromEcourts.ok || !fromEcourts.unavailable || !fromEcourts.list) return fromEcourts;
   const page = await fallbackPageFor(bench);
-  if (!page) return fromEcourts;
+  if (!page) {
+    const copy = await backupListPath(bench, date, fromEcourts.list);
+    return copy ? { ...fromEcourts, redirect: copy } : fromEcourts;
+  }
 
   const { judges, listType } = fromEcourts.list;
   let reason = "";

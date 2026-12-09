@@ -10,6 +10,8 @@ type Found = {
   result: CaseSearchResult;
   /** When eCourts gave this answer (ms): now, or an earlier search shared by everyone. */
   fetchedAt: number;
+  /** Where the case is from: eCourts also for a bench whose court's site was searched first. */
+  origin?: "ecourts" | "court-site";
   /** Why an older answer is shown (eCourts limiting or not answering). */
   notice?: string;
   refreshError?: string;
@@ -84,6 +86,7 @@ export function useCaseSearch() {
         query,
         result: answer.result,
         fetchedAt: Date.parse(answer.fetchedAt),
+        ...(answer.origin ? { origin: answer.origin } : {}),
         ...(reason ? { notice: reason } : {}),
       });
     } catch (error) {

@@ -51,10 +51,18 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * In the case-types address, raised when what the answer means changes (2: court sites first),
+ * so a browser never shows a list it kept from before.
+ */
+const CASE_TYPES_VERSION = 2;
+
 export const caseStatusApi = {
   /** `fresh` (a retry) adds a query the browser has not seen, so a failure it kept is not shown again. */
   caseTypes: (benchId: number, fresh = false) =>
-    getJson<BenchCaseTypes>(`/api/case-status/benches/${benchId}/case-types${fresh ? `?retry=${Date.now()}` : ""}`),
+    getJson<BenchCaseTypes>(
+      `/api/case-status/benches/${benchId}/case-types?v=${CASE_TYPES_VERSION}${fresh ? `&retry=${Date.now()}` : ""}`,
+    ),
 
   /** A new CAPTCHA from the court's site, for one search. */
   courtCaptcha: (benchId: number) =>

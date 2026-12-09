@@ -71,7 +71,8 @@ export function SearchProgress({
       </span>
       <div>
         <h2 className="font-semibold text-lg">
-          Searching {source.name} for {label}
+          Searching {source.name}
+          {source.thenEcourts ? ", then eCourts," : ""} for {label}
         </h2>
         <p className="mt-1 max-w-md text-muted-foreground text-sm">
           {slow

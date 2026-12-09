@@ -92,6 +92,11 @@ export type CaseSearchResponse =
       fetchedAt: string;
       /** Where this answer came from just now ("cache": stored from an earlier search). */
       source: "ecourts" | "court-site" | "cache";
+      /**
+       * Where the case itself is from: the court's own site, or eCourts (also when the court's
+       * site, searched first, did not have it or did not answer).
+       */
+      origin?: "ecourts" | "court-site";
       stale?: { reason: string };
     }
   | {
