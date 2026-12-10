@@ -1,19 +1,19 @@
 import type { Bench } from "@highcourts/shared";
 import { listCourts } from "../courts/courts.service.js";
 import { benchKey, readSavedLists } from "./cause-list-cache.js";
-import { listKey, refreshBenchList } from "./cause-lists.service.js";
 import { indiaDate } from "./freshness.js";
+import { listKey, refreshOnce } from "./refresh.js";
 
 /**
- * Reads every bench's cause lists before visitors ask for them (Vercel Cron, see vercel.json).
- * Lists are otherwise read only when someone opens them, so a list nobody had opened yet was an
- * error whenever eCourts or the court's site was down. With a copy saved in the morning, the
- * visitor gets that copy, marked as old, instead.
+ * Reads every bench's cause lists before visitors ask for them, so nobody waits for eCourts:
+ * visitors get the saved copy at once (cause-lists.service.ts). It runs every 30 minutes through
+ * the court day and hourly on the evening before (.github/workflows/warm-up.yml), with Vercel Cron
+ * (vercel.json) as a backup in the morning and evening.
  *
- * A bench whose copy was saved in the last few hours is skipped: each window has two runs an hour
- * apart, and the second only reads what the first did not get to or could not read.
+ * A bench whose copy was saved in the last 20 minutes is skipped: a visitor's background refresh
+ * or the previous run already read it.
  */
-const RECENT_MS = 3 * 60 * 60_000;
+const RECENT_MS = 20 * 60_000;
 /** Benches read at once: a trickle, not a burst (eCourts limits us; MP allows ~60 requests a minute). */
 const AT_ONCE = 4;
 /** No bench is started after this, so reads in flight end inside the function's 300 s limit. */
@@ -57,7 +57,7 @@ export async function warmUpCauseLists(daysAhead: number, now = new Date()): Pro
     while (next < due.length && Date.now() - started < START_WINDOW_MS) {
       const job = due[next++] as Job;
       try {
-        await refreshBenchList(job.bench, date);
+        await refreshOnce(job.bench, date);
         report.read++;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

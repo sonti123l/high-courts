@@ -32,15 +32,29 @@ export function isFresh(date: string, fetchedAt: Date, now = new Date()): boolea
 }
 
 /**
+ * How old a copy of today's or tomorrow's lists may be and still be answered at once (while it
+ * is re-read in the background). Long enough to cover the night: tomorrow's lists are saved by
+ * about 22:30 IST and the day's first refresh runs at 06:30. A past day's copy is always answered:
+ * its lists no longer change much, and it is re-read behind the visitor all the same.
+ */
+const SERVE_WHILE_REFRESHING_MS = 12 * 60 * MINUTE_MS;
+
+export function canServeWhileRefreshing(date: string, fetchedAt: Date, now = new Date()): boolean {
+  return isPastDate(date, now) || now.getTime() - fetchedAt.getTime() < SERVE_WHILE_REFRESHING_MS;
+}
+
+/**
  * Cache-Control for GET /api/courts/:id/cause-list. Vercel's CDN keeps the answer for
  * s-maxage, so other visitors get it without this server running; the browser for max-age.
+ * For up to an hour after that the CDN still answers its copy at once and asks this server for a
+ * new one behind the visitor (stale-while-revalidate), which this server answers from its saved copy.
  * An answer with a failed or out-of-date bench is never kept, so the next visit tries again.
  */
 export function causeListCacheControl(list: CourtCauseList, now = new Date()): string {
   if (list.benches.some((b) => b.error || b.stale)) return "no-store";
   return isPastDate(list.date, now)
     ? "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400"
-    : "public, max-age=60, s-maxage=300, stale-while-revalidate=300";
+    : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
 }
 
 /**

@@ -1,0 +1,56 @@
+# Keeps the saved cause lists fresh so no visitor waits for eCourts or a court's site.
+# Visitors are answered from the saved copy at once (backend/src/modules/cause-lists); this job
+# re-reads every bench in the backend (/api/cause-lists/warm-up/:day) on a schedule.
+#
+# Needs the repository secret CRON_SECRET: the same value as CRON_SECRET in the backend's
+# Vercel project. Optional repository variable BACKEND_URL (default: the production backend).
+# GitHub runs schedules from the default branch, in UTC, sometimes a few minutes late.
+name: Warm up cause lists
+
+on:
+  schedule:
+    # Today's lists: every 30 minutes, 06:30–18:00 IST (01:00–12:30 UTC).
+    - cron: "*/30 1-12 * * *"
+    # Tomorrow's lists, as courts publish them in the evening: 19:30–22:30 IST.
+    - cron: "0 14-17 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Which day's lists to read
+        type: choice
+        options: [today, tomorrow]
+        default: today
+
+concurrency:
+  group: warm-up
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  warm-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Read every bench's lists
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://backend-theta-five-57.vercel.app' }}
+          DAY: ${{ github.event.inputs.day || (github.event.schedule == '0 14-17 * * *' && 'tomorrow' || 'today') }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Add the repository secret CRON_SECRET (same value as on Vercel)."
+            exit 1
+          fi
+          # The backend stops starting benches after 200 s, so 320 s covers the slowest run.
+          status=$(curl -sS -o report.json -w '%{http_code}' --max-time 320 \
+            -H "Authorization: Bearer $CRON_SECRET" "$BACKEND_URL/api/cause-lists/warm-up/$DAY")
+          cat report.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::The warm-up answered HTTP $status"
+            exit 1
+          fi
+          failed=$(jq '.failed | length' report.json)
+          if [ "$failed" != "0" ]; then
+            jq -r '.failed[] | "::warning::\(.court) / \(.bench): \(.error)"' report.json
+          fi
