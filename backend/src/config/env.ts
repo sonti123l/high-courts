@@ -17,8 +17,13 @@ const schema = z.object({
   FRONTEND_ORIGIN: z.string().default("http://localhost:3000"),
   /** Bearer token for write endpoints. Unset = writes are refused. */
   ADMIN_API_KEY: optional(z.string().min(16, "use at least 16 characters")),
-  /** Vercel Cron sends it as a Bearer token on scheduled calls (vercel.json "crons"). */
+  /** Sent as a Bearer token on scheduled calls: Vercel Cron (vercel.json) and .github/workflows/warm-up.yml. */
   CRON_SECRET: optional(z.string().min(16, "use at least 16 characters")),
+  /**
+   * Off Vercel only: how many proxies of ours stand in front of this server and add the caller to
+   * x-forwarded-for (0 none, 1 a load balancer, 2 CloudFront + a load balancer). See client-id.ts.
+   */
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -35,5 +40,6 @@ export const env = {
     .filter(Boolean),
   adminApiKey: parsed.data.ADMIN_API_KEY,
   cronSecret: parsed.data.CRON_SECRET,
+  trustedProxyHops: parsed.data.TRUSTED_PROXY_HOPS,
   isVercel: Boolean(process.env.VERCEL),
 };

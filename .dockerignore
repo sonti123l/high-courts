@@ -1,0 +1,18 @@
+# Docker build context for backend/Dockerfile and frontend/Dockerfile (both built from the repo root).
+# Secrets never go into an image: settings are passed when the container starts (or, for the
+# frontend's VITE_API_BASE_URL, as a build argument).
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/.output
+**/.nitro
+**/.tanstack
+**/.vercel
+.git
+.github
+.vscode
+docs
+**/*.log
+**/.DS_Store
