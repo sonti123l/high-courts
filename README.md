@@ -85,5 +85,28 @@ sites refuse connections from outside India.
 Run `pnpm db:migrate` against the production database before deploying a schema change, on purpose
 and once: `DATABASE_URL=<production URL> pnpm db:migrate`.
 
-The backend's `vercel.json` also schedules the cause-list warm-up (see
-[backend/README.md](backend/README.md#cause-lists)); Vercel calls it with `CRON_SECRET`.
+The cause-list warm-up runs from [.github/workflows/warm-up.yml](.github/workflows/warm-up.yml)
+(every 30 minutes in the court day) and, as a backup, from the backend's `vercel.json`. Both call
+it with `CRON_SECRET`: add the same value as the repository secret `CRON_SECRET` on GitHub.
+
+## Deploying elsewhere (AWS or any container host)
+
+Nothing in the code needs Vercel. `backend/Dockerfile` and `frontend/Dockerfile` build plain Node
+servers; build both from the repo root:
+
+```sh
+docker build -f backend/Dockerfile -t highcourts-backend .
+docker build -f frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://<backend address> -t highcourts-frontend .
+```
+
+| Piece    | On AWS                                                        | Notes                                                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | App Runner or ECS Fargate, **Mumbai (ap-south-1)**, port 4000 | Same settings as on Vercel, plus `TRUSTED_PROXY_HOPS` (1 behind a load balancer, 2 with CloudFront in front of it). Not Lambda behind API Gateway: its 29 s limit cuts off slow courts and the warm-up.  |
+| CDN      | CloudFront in front of the backend                            | Include the query string in the cache key and forward `Origin`; it follows the API's `Cache-Control` (s-maxage, stale-while-revalidate). Without a CDN every visit reaches the backend and the database. |
+| Frontend | App Runner or ECS, port 3000                                  | `VITE_API_BASE_URL` is fixed when the image is built.                                                                                                                                                    |
+| Database | Railway as now, or RDS Postgres in Mumbai                     | Move with `pg_dump` / `pg_restore`; `pnpm db:migrate` sets up an empty database. RDS in Mumbai also removes the ~0.23 s per query from Vercel to Railway.                                                |
+| Warm-up  | the GitHub Actions job                                        | Set the repository variable `BACKEND_URL` to the new backend address.                                                                                                                                    |
+
+Headless Chrome (the last way in to a few court sites) is left out of the backend image; build with
+`--build-arg INSTALL_BROWSER=true` to include it (~500 MB). The Punjab & Haryana site refuses AWS
+servers as it refuses Vercel's.

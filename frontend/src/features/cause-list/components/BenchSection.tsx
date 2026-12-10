@@ -4,6 +4,7 @@ import { BenchHeader } from "./BenchHeader";
 import { CourtSiteNotice } from "./CourtSiteNotice";
 import { EntryRow } from "./EntryRow";
 import { StaleNotice } from "./StaleNotice";
+import { UpdatedAt } from "./UpdatedAt";
 
 interface Props {
   bench: BenchCauseList;
@@ -47,6 +48,7 @@ export function BenchSection({ bench, open, onToggle, selected, compact, onView 
               ))}
             </ul>
           )}
+          {!bench.stale && !bench.error && bench.fetchedAt && <UpdatedAt fetchedAt={bench.fetchedAt} />}
         </div>
       </div>
     </section>

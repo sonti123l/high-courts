@@ -1,67 +1,15 @@
-import type { Bench, BenchCauseList, CauseListEntry, CourtCauseList } from "@highcourts/shared";
+import type { Bench, BenchCauseList, CourtCauseList } from "@highcourts/shared";
 import { HttpError } from "../../shared/http/http-error.js";
-import { getBench } from "../benches/benches.service.js";
-import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
 import { getCourt } from "../courts/courts.service.js";
-import { siteOf } from "../official-sites/index.js";
-import { benchKey, readSavedLists, type SavedList, saveList } from "./cause-list-cache.js";
-import { queryCauseLists } from "./ecourts.client.js";
-import { parseCauseLists } from "./ecourts.parser.js";
-import { isFresh } from "./freshness.js";
+import { benchKey, readSavedLists, type SavedList } from "./cause-list-cache.js";
+import { canServeWhileRefreshing, isFresh } from "./freshness.js";
+import { listKey, messageOf, refreshInBackground, refreshOnce } from "./refresh.js";
 
 /**
- * The saved-copy key of a bench: eCourts' codes, or for a bench read from its court's site,
- * "site/<bench id>/-" (no eCourts code can start with "site").
- */
-export const listKey = (bench: Bench): EcourtsBenchCodes =>
-  bench.source === "ecourts" ? bench : { state: "site", dist: String(bench.id), court: "-" };
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/** How long eCourts is waited for when the court's own site can answer instead (eCourts answers in seconds when well). */
-const BACKED_UP_TIMEOUT_MS = 25_000;
-
-/** The lists a bench published for a date, from its court's own site (benches.site). */
-async function readFromSite(benchId: number, date: string): Promise<CauseListEntry[]> {
-  const { site, bench } = siteOf(await getBench(benchId));
-  return site.causeLists(bench, date);
-}
-
-/**
- * The lists a bench published for a date. An eCourts bench that also has its court's site set up
- * (benches.site) falls back to the site when eCourts fails: the court publishes the same lists
- * there. Benches without a site reader only have eCourts.
- */
-async function readLists(bench: Bench, date: string): Promise<Omit<SavedList, "fetchedAt">> {
-  if (bench.source !== "ecourts") return { entries: await readFromSite(bench.id, date) };
-  try {
-    const timeout = bench.backupLink ? BACKED_UP_TIMEOUT_MS : undefined;
-    return { entries: parseCauseLists((await queryCauseLists(bench, date, timeout)).text, bench) };
-  } catch (ecourtsError) {
-    if (!bench.backupLink) throw ecourtsError;
-    try {
-      const entries = await readFromSite(bench.id, date);
-      console.warn(
-        `[cause-list] ${bench.name} (${bench.id}) ${date}: from its court's site: ${messageOf(ecourtsError)}`,
-      );
-      return { entries, fromCourtSite: true };
-    } catch (siteError) {
-      throw new Error(`${messageOf(ecourtsError)}; the court's own site failed too: ${messageOf(siteError)}`);
-    }
-  }
-}
-
-/** Reads a bench's lists from its source and saves them as the bench's copy for the date. */
-export async function refreshBenchList(bench: Bench, date: string): Promise<SavedList> {
-  const list = { ...(await readLists(bench, date)), fetchedAt: new Date() };
-  await saveList(listKey(bench), date, list);
-  return list;
-}
-
-/**
- * One bench's lists for a date: the saved copy while it is fresh, otherwise its source (saving
- * what it answers). If the source fails, the last saved copy is better than nothing: it is
- * returned marked stale.
+ * One bench's lists for a date. A fresh saved copy is answered as it is. A copy that is a little
+ * old is answered too, at once, and re-read in the background, so no visitor waits for eCourts
+ * while the warm-up job (warm-up.ts) keeps copies saved. Only a bench with no usable copy is read
+ * while the visitor waits; if that read fails, the last saved copy is returned marked stale.
  */
 async function benchCauseList(bench: Bench, date: string, saved: SavedList | undefined): Promise<BenchCauseList> {
   const answer = (list: SavedList) => ({
@@ -71,8 +19,12 @@ async function benchCauseList(bench: Bench, date: string, saved: SavedList | und
     ...(list.fromCourtSite ? { fromCourtSite: true } : {}),
   });
   if (saved && isFresh(date, saved.fetchedAt)) return answer(saved);
+  if (saved && canServeWhileRefreshing(date, saved.fetchedAt)) {
+    refreshInBackground(bench, date);
+    return answer(saved);
+  }
   try {
-    return answer(await refreshBenchList(bench, date));
+    return answer(await refreshOnce(bench, date));
   } catch (error) {
     if (saved) return { ...answer(saved), stale: true };
     return { bench, entries: [], error: messageOf(error) };
