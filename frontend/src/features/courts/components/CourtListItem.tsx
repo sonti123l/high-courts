@@ -31,7 +31,7 @@ export function CourtListItem({ court, states, highlighted, onHover }: Props) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-sm">{court.name}</p>
           <p className={`truncate text-xs ${highlighted ? "text-white/60" : "text-muted-foreground"}`}>
-            {states.join(", ") || "—"}
+            {states.join(", ") || "All India"}
           </p>
         </div>
         <span className={`flex shrink-0 gap-1 ${highlighted ? "text-white/80" : "text-muted-foreground"}`}>

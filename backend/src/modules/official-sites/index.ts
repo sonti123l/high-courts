@@ -13,6 +13,8 @@ import { mpCaseTypes, mpSearchCase } from "./mp/case-status.js";
 import { mpCauseLists, mpListPage } from "./mp/cause-lists.js";
 import { odishaCauseLists } from "./odisha/cause-lists.js";
 import { sikkimCauseLists } from "./sikkim/cause-lists.js";
+import { PDF_HOSTS } from "./supreme-court/case-parts.js";
+import { supremeCourtCauseLists } from "./supreme-court/cause-lists.js";
 import type { OfficialSite, SiteBenchRef } from "./types.js";
 import { uttarakhandCauseLists } from "./uttarakhand/cause-lists.js";
 
@@ -21,7 +23,7 @@ export type { CaseQuery, CourtBenchRef, CourtSearch, OfficialSite, SiteBenchRef 
 export { CaptchaRejected } from "./types.js";
 
 /**
- * Every reader, by the name benches.site uses. Delhi and MP are their courts' only source; the
+ * Every reader, by the name benches.site uses. Delhi, MP and the Supreme Court have no other source; the
  * others back up eCourts for courts it covers (read when eCourts does not answer). The courts'
  * own case searches, tried before eCourts, are listed in court-searches.ts.
  */
@@ -38,6 +40,7 @@ const SITES: Record<string, OfficialSite> = {
   manipur: { causeLists: manipurCauseLists },
   odisha: { causeLists: odishaCauseLists },
   sikkim: { causeLists: sikkimCauseLists },
+  "supreme-court": { causeLists: supremeCourtCauseLists, pdfHosts: PDF_HOSTS },
   uttarakhand: { causeLists: uttarakhandCauseLists },
 };
 

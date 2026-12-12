@@ -1,11 +1,13 @@
 import type { Court } from "@highcourts/shared";
 import { Loader2, RotateCw, Search } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { type CaseQuery, queryKeyOf, type SearchAsk } from "../api";
 import { useCaseTypes } from "../hooks/useCaseTypes";
 import { useCourtCaptcha } from "../hooks/useCourtCaptcha";
+import { onEcourts } from "../lib/case-source";
 import { CaseTypePicker } from "./CaseTypePicker";
 import { CourtCaptchaField } from "./CourtCaptchaField";
+import { Field } from "./Field";
 
 interface Props {
   court: Court;
@@ -19,27 +21,6 @@ interface Props {
 const inputClass =
   "h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
-function Field({
-  id,
-  label,
-  children,
-  className = "",
-}: {
-  id: string;
-  label: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`grid gap-1 ${className}`}>
-      <label htmlFor={id} className="text-muted-foreground text-xs">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 /** Bench (when the court has several), case type, number and year. */
 export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
   const [benchId, setBenchId] = useState(query?.benchId ?? court.benches[0].id);
@@ -47,10 +28,12 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
   const [caseNumber, setCaseNumber] = useState(query?.caseNumber ?? "");
   const [year, setYear] = useState(query?.year ?? String(new Date().getFullYear()));
   const { state: types, retry } = useCaseTypes(benchId);
-  // Benches searched on the High Court's own site first: the visitor types its CAPTCHA.
+  // Benches searched on the court's own site first: the visitor types its CAPTCHA.
   const courtFirst = types.status === "ready" && types.captcha;
   const captcha = useCourtCaptcha(benchId, courtFirst);
   const [code, setCode] = useState("");
+  // A court that is not on eCourts cannot be searched without its code.
+  const hasEcourts = onEcourts(court, benchId);
   const id = useId();
   const numberInput = useRef<HTMLInputElement>(null);
 
@@ -67,7 +50,9 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
   }, [queryKey]);
 
   const codeReady =
-    !courtFirst || captcha.state.status === "error" || (captcha.state.status === "ready" && code !== "");
+    !courtFirst ||
+    (hasEcourts && captcha.state.status === "error") ||
+    (captcha.state.status === "ready" && code !== "");
   const valid = caseType !== "" && /^\d{1,7}$/.test(caseNumber) && /^\d{4}$/.test(year) && codeReady;
 
   const submit = (e: FormEvent) => {
@@ -142,7 +127,7 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
             rel="noreferrer"
             className="text-xs underline underline-offset-2"
           >
-            eCourts is not answering: search on the court's own website
+            {hasEcourts ? "eCourts is not answering: search" : "Search"} on the court's own website
           </a>
         )}
       </Field>
@@ -172,7 +157,14 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
         />
       </Field>
 
-      <CourtCaptchaField id={`${id}-code`} captcha={captcha} value={code} onChange={setCode} inputClass={inputClass} />
+      <CourtCaptchaField
+        id={`${id}-code`}
+        captcha={captcha}
+        thenEcourts={hasEcourts}
+        value={code}
+        onChange={setCode}
+        inputClass={inputClass}
+      />
 
       <button
         type="submit"

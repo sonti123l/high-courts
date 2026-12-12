@@ -514,4 +514,19 @@ export const seedCourts: SeedCourt[] = [
     // not read from the app until the backend runs from an address the site accepts.
     benches: [],
   },
+  {
+    id: 26,
+    name: "Supreme Court of India",
+    // Not on the map: it has its own tab on the home page.
+    stateCodes: [],
+    websiteCauseListUrl: "https://www.sci.gov.in/cause-list/",
+    caseStatusUrl: "https://www.sci.gov.in/case-status-case-no/",
+    displayBoard: {
+      url: "https://cdb.sci.gov.in/",
+      note: "Second board: https://wdb.sci.gov.in/display_original.php",
+    },
+    roster: { url: "https://www.sci.gov.in/judges-roster-2/" },
+    // Not on eCourts: read from the court's own site (official-sites/supreme-court).
+    benches: [{ name: "Supreme Court", site: "supreme-court", siteUrl: "https://www.sci.gov.in/cause-list/" }],
+  },
 ];

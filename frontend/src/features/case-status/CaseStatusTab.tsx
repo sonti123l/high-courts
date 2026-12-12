@@ -22,7 +22,7 @@ interface Props {
 
 /** The "Case status" tab of a court: search eCourts (or the court's own site) by case number, then read the case. */
 export function CaseStatusTab({ court, query, onQuery }: Props) {
-  const { state, search, cancel } = useCaseSearch();
+  const { state, search, cancel } = useCaseSearch(court);
   const recent = useRecentSearches(court.id);
   const shown = state.status === "idle" ? query : state.query;
   const types = useCaseTypes(shown?.benchId ?? court.benches[0].id).state;
@@ -64,7 +64,7 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
   const foundNotice =
     found?.notice ??
     (fromEcourts
-      ? "The High Court's website did not have this case or did not answer, so it came from eCourts."
+      ? "The court's website did not have this case or did not answer, so it came from eCourts."
       : undefined);
 
   return (

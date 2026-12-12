@@ -12,12 +12,13 @@ import { meghalayaCaseSearch } from "./meghalaya/case-status.js";
 import { patnaCaseSearch } from "./patna/case-status.js";
 import { rajasthanCaseSearch } from "./rajasthan/case-status.js";
 import { sikkimCaseSearch } from "./sikkim/case-status.js";
+import { supremeCourtCaseSearch } from "./supreme-court/case-status.js";
 import type { CourtSearch } from "./types.js";
 
 /**
- * The High Courts' own case searches, by the host of the court's case-status page
+ * The courts' own case searches, by the host of the court's case-status page
  * (high_courts.case_status_url). A bench of one of these courts is searched there first and on
- * eCourts when the court's site does not answer. Courts whose case status is eCourts' own pages
+ * eCourts when the court's site does not answer (the Supreme Court is not on eCourts). Courts whose case status is eCourts' own pages
  * (Calcutta, Jharkhand, Orissa, …) have nothing here.
  */
 const BY_HOST: Record<string, CourtSearch> = {
@@ -35,6 +36,7 @@ const BY_HOST: Record<string, CourtSearch> = {
   "hcraj.nic.in": rajasthanCaseSearch,
   "highcourt.hp.gov.in": himachalCaseSearch,
   "hcs.gov.in": sikkimCaseSearch,
+  "www.sci.gov.in": supremeCourtCaseSearch,
 };
 
 /** The search behind a court's case-status page, if there is a reader for it. */

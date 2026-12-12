@@ -16,10 +16,14 @@ export interface CaseSource {
 export function caseSourceOf(court: Court, benchId: number | undefined, courtFirst = false): CaseSource {
   const bench = court.benches.find((b) => b.id === benchId) ?? court.benches[0];
   const courtSearch = court.caseStatus ? { courtSearch: court.caseStatus.url } : {};
-  if (bench?.source === "site") return { name: `the ${court.name} website`, ecourts: false };
+  if (bench?.source === "site") return { name: `the ${court.name} website`, ecourts: false, ...courtSearch };
   if (courtFirst) return { name: `the ${court.name} website`, ecourts: false, thenEcourts: true, ...courtSearch };
   return { name: "eCourts", ecourts: true, ...courtSearch };
 }
+
+/** Whether eCourts has the bench: one read only from its court's site has nothing to fall back to. */
+export const onEcourts = (court: Court, benchId: number) =>
+  court.benches.find((b) => b.id === benchId)?.source === "ecourts";
 
 /** "the Delhi High Court website" → "The Delhi High Court website", to start a sentence. */
 export const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

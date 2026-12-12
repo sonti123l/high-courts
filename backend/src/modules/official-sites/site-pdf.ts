@@ -31,6 +31,8 @@ function pdfRequest(target: URL): { url: URL; req: ProxyRequest } {
   };
 }
 const MAX_REDIRECTS = 3;
+/** A UTF-8 byte-order mark, and white space. */
+const BEFORE_PDF = new Set([0xef, 0xbb, 0xbf, 0x09, 0x0a, 0x0d, 0x20]);
 
 /** Which PDF: its address on the site, or the reader's key for one the site links with an expiring address. */
 export type SitePdfRef = { url: string } | { file: string };
@@ -51,7 +53,8 @@ export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Ar
   }
   let target = new URL(url);
   const caseStatusUrl = await courtCaseStatusUrl(row.highCourtId);
-  const hosts = [row.siteUrl, caseStatusUrl].filter((u): u is string => Boolean(u)).map((u) => new URL(u).hostname);
+  const pages = [row.siteUrl, caseStatusUrl].filter((u): u is string => Boolean(u)).map((u) => new URL(u).hostname);
+  const hosts = [...pages, ...(row.site ? (siteOf(row).site.pdfHosts ?? []) : [])];
   if (!hosts.includes(target.hostname)) {
     throw new HttpError(400, "That file is not on this bench's court site");
   }
@@ -65,9 +68,10 @@ export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Ar
     res = await fetchFromCourtSite(target, { method: "GET", headers: new Headers() });
   }
   if (res.status === 404) throw new HttpError(404, "The court's site no longer has this PDF");
-  let pdf = res.body;
-  // Some court servers put a UTF-8 byte-order mark before "%PDF": strip it so every viewer opens the file.
-  if (pdf[0] === 0xef && pdf[1] === 0xbb && pdf[2] === 0xbf) pdf = pdf.subarray(3);
+  // Some court servers put a byte-order mark or blank lines before "%PDF": strip them so every viewer opens the file.
+  let junk = 0;
+  while (BEFORE_PDF.has(res.body[junk])) junk++;
+  const pdf = res.body.subarray(junk);
   if (res.status !== 200 || new TextDecoder().decode(pdf.subarray(0, 5)) !== "%PDF-") {
     throw new HttpError(502, `${target.hostname} did not return the PDF (HTTP ${res.status})`);
   }
