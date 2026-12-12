@@ -18,11 +18,12 @@ import { keyOf } from "./case-key.js";
 import { siteKey } from "./site-search.js";
 
 /**
- * Case status from the High Court's own site first, eCourts second, for eCourts benches whose
+ * Case status from the court's own site first, eCourts second, for eCourts benches whose
  * court has a reader for its case search (official-sites/court-searches.ts). Where the court's
  * search has a CAPTCHA, the visitor gets it (courtCaptcha), types it, and the search runs in that
  * same visit. When the court's site has no such case, or does not answer, eCourts is searched
- * (case-status.service): eCourts may hold cases, or details, the court's site does not.
+ * (case-status.service): eCourts may hold cases, or details, the court's site does not. A court
+ * that is not on eCourts (the Supreme Court) is searched the same way, with nothing after it.
  */
 
 /** How long a CAPTCHA stays usable; older visits are deleted. */
@@ -34,9 +35,8 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 const siteDown = (error: unknown) => new HttpError(502, `The court's website did not answer: ${messageOf(error)}`);
 const benchRef = (row: BenchRow): CourtBenchRef => ({ id: row.id, name: row.name });
 
-/** The court's own search for an eCourts bench, if its court has one that serves the bench. */
+/** The court's own search for a bench, if its court has one that serves the bench. */
 export async function courtSearchOf(row: BenchRow): Promise<CourtSearch | undefined> {
-  if (!row.ecourtsUrl) return undefined;
   const search = courtSearchAt(await courtCaseStatusUrl(row.highCourtId));
   return search && (search.covers?.(benchRef(row)) ?? true) ? search : undefined;
 }

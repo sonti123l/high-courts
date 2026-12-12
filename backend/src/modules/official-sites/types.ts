@@ -32,6 +32,8 @@ export interface OfficialSite {
    * entry's siteFilePath holds: looked up again when the list is opened.
    */
   fileUrl?(bench: SiteBenchRef, file: string): Promise<string>;
+  /** Other hosts of the court its PDFs come from, besides its cause-list and case-status pages'. */
+  pdfHosts?: string[];
   /** A list the site gives as data, not a PDF, by the key its entry's siteListPath holds. */
   listPage?(bench: SiteBenchRef, list: string): Promise<ListDocument>;
   /** Case status, where the site offers it: the case types its search takes… */
@@ -61,7 +63,7 @@ export interface CaptchaAnswer {
 }
 
 /**
- * A High Court's own case search by number, searched before eCourts (court-searches.ts lists
+ * A court's own case search by number, searched before eCourts (court-searches.ts lists
  * them by the address of the court's case-status page). Where the court puts a CAPTCHA in front
  * of it, the visitor reads the CAPTCHA and types it; nothing here reads it for them.
  */

@@ -3,20 +3,23 @@ import { useNavigate } from "@tanstack/react-router";
 import { Scale } from "lucide-react";
 import { useState } from "react";
 import { IndiaMap } from "../india-map/IndiaMap";
+import { CourtLevelTabs } from "./components/CourtLevelTabs";
 import { CourtList } from "./components/CourtList";
 import { MapLegend } from "./components/MapLegend";
+import { isSupremeCourt } from "./supreme-court";
 
-/** Home page: a map of India on the left, the list of High Courts on the right. */
+/** Home page: a map of India on the left, the list of High Courts on the right, and a tab to the Supreme Court. */
 export function CourtDirectoryPage({ courts }: { courts: Court[] }) {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState<number | null>(null);
+  const supremeCourt = courts.find(isSupremeCourt);
   const open = (id: number) => navigate({ to: "/court/$id", params: { id: String(id) } });
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden lg:flex-row">
-      <section className="relative flex min-h-0 flex-1 flex-col p-4 sm:p-6">
+    <main className="flex flex-col lg:h-dvh lg:flex-row lg:overflow-hidden">
+      <section className="relative flex flex-col p-4 sm:p-6 lg:min-h-0 lg:flex-1">
         <header className="flex shrink-0 items-start gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-zinc-900 text-white shadow">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow">
             <Scale className="size-5" />
           </span>
           <div>
@@ -26,8 +29,9 @@ export function CourtDirectoryPage({ courts }: { courts: Court[] }) {
             </p>
           </div>
         </header>
+        {supremeCourt && <CourtLevelTabs supremeCourt={supremeCourt} />}
 
-        <div className="relative min-h-[320px] flex-1 py-4">
+        <div className="relative h-[420px] py-4 lg:h-auto lg:min-h-[320px] lg:flex-1">
           <IndiaMap courts={courts} activeCourtId={hovered} onHoverCourt={setHovered} onSelectCourt={open} />
           <MapLegend />
         </div>

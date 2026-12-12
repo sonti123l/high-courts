@@ -7,7 +7,14 @@ import { answerForJob, answerFrom, limitedError, NOT_FOUND, staleOr } from "./an
 import { isUsable, readResult } from "./case-cache.js";
 import { type CaseKey, keyOf } from "./case-key.js";
 import { fetchCaseTypes } from "./case-types.js";
-import { type CourtAttempt, courtCaptcha, courtCaseTypes, courtFirstSearch, courtSearchOf } from "./court-first.js";
+import {
+  type CourtAttempt,
+  courtCaptcha,
+  courtCaseTypes,
+  courtFirstSearch,
+  courtSearchCase,
+  courtSearchOf,
+} from "./court-first.js";
 import { fetchCase } from "./ecourts-fetch.js";
 import { readBudget } from "./queue/budget.js";
 import { enqueue, finish, usageOf } from "./queue/jobs.js";
@@ -52,10 +59,19 @@ export async function benchCodes(benchId: number): Promise<EcourtsBenchCodes> {
   return codes;
 }
 
+/** Types of a bench that is not on eCourts: there is nothing to fall back to. */
+async function siteOnlyTypes(row: BenchRow): Promise<BenchCaseTypes> {
+  const court = await courtSearchOf(row);
+  if (!court) return siteCaseTypes(row);
+  const types = await courtCaseTypes(row, court, async () => []);
+  if (!types) throw new HttpError(502, "The court's website did not answer. Please try again.");
+  return types;
+}
+
 /** `source: "ecourts"`: eCourts' types even for a bench searched on its court's site first. */
 export async function getCaseTypes(benchId: number, source?: "ecourts"): Promise<BenchCaseTypes> {
   const row = await benchRow(benchId);
-  if (siteOnly(row)) return siteCaseTypes(row);
+  if (siteOnly(row)) return siteOnlyTypes(row);
   const court = source === "ecourts" ? undefined : await courtSearchOf(row);
   const bench = await benchCodes(benchId);
   const courtTypes = court && (await courtCaseTypes(row, court, () => fetchCaseTypes(bench)));
@@ -105,8 +121,12 @@ export async function searchCase(
   fetcher: CaseFetcher = ecourtsFetcher,
 ): Promise<CaseSearchResponse> {
   const row = await benchRow(asked.benchId);
-  if (siteOnly(row)) return siteSearchCase(row, asked, refresh);
   const court = await courtSearchOf(row);
+  if (siteOnly(row)) {
+    return court
+      ? courtSearchCase(row, court, asked, { visitId, captcha, refresh })
+      : siteSearchCase(row, asked, refresh);
+  }
   let typeName = askedTypeName;
   let notOnCourtSite = false;
   if (court && source !== "ecourts") {

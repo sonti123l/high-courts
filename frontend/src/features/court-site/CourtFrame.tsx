@@ -10,6 +10,22 @@ const LOADING_TIMEOUT_MS = 20_000;
 const toolButton =
   "inline-flex size-8 items-center justify-center rounded-lg border text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
+/** A link's note; an address in it (a court's second display board) opens on the court's website. */
+function NoteText({ note }: { note: string }) {
+  const url = note.match(/https:\/\/\S+/)?.[0];
+  if (!url) return note;
+  const [before, after] = note.split(url);
+  return (
+    <>
+      {before}
+      <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+        {new URL(url).hostname}
+      </a>
+      {after}
+    </>
+  );
+}
+
 /**
  * Shows a page of the court's own website (display board, roster) as-is, in an iframe,
  * through the backend's mirror (court sites refuse to be framed). The frame is sandboxed
@@ -46,7 +62,12 @@ export function CourtFrame({ courtId, title, link }: { courtId: number; title: s
           <p className="truncate font-medium text-sm">{title}</p>
           <p className="truncate text-muted-foreground text-xs">
             {new URL(link.url).hostname}
-            {link.note && <> · {link.note}</>}
+            {link.note && (
+              <>
+                {" "}
+                · <NoteText note={link.note} />
+              </>
+            )}
           </p>
         </div>
         {loading && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Loading" />}

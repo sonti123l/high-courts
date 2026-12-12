@@ -1,7 +1,8 @@
-import type { CaseSearchResult } from "@highcourts/shared";
+import type { CaseSearchResult, Court } from "@highcourts/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { type CaseAnswer, type CaseQuery, caseStatusApi, type QueuePlace, type SearchAsk, sameQuery } from "../api";
+import { onEcourts } from "../lib/case-source";
 import { caseTypeName } from "./useCaseTypes";
 
 type Found = {
@@ -48,56 +49,61 @@ function previousFor(state: SearchState, query: CaseQuery): Found | undefined {
   return shown?.status === "found" && sameQuery(shown.query, query) ? shown : undefined;
 }
 
-export function useCaseSearch() {
+export function useCaseSearch(court: Court) {
+  // The court's page is made anew for each court (key), so the first one is this one.
+  const { current: searched } = useRef(court);
   const [state, setState] = useState<SearchState>({ status: "idle" });
   const running = useRef<AbortController | null>(null);
 
   /**
    * `refresh`: ask again even if a recent answer is stored (the Refresh button). `court`: the court
-   * site's CAPTCHA as typed; if that site does not answer, eCourts is searched instead.
+   * site's CAPTCHA as typed; if that site does not answer, eCourts is searched instead (if it has the bench).
    */
-  const search = useCallback(async (query: CaseQuery, { refresh = false, court, ecourts }: Partial<SearchAsk> = {}) => {
-    running.current?.abort(); // a new search replaces one still running
-    const controller = new AbortController();
-    running.current = controller;
-    setState((s) => ({ status: "loading", query, startedAt: Date.now(), previous: previousFor(s, query) }));
-    try {
-      const ask = (more: Partial<SearchAsk>) =>
-        caseStatusApi.search(query, {
-          refresh,
-          ...more,
-          signal: controller.signal,
-          onQueued: (queue) => setState((s) => (s.status === "loading" ? { ...s, queue } : s)),
-        });
-      let answer: CaseAnswer;
-      let notice: string | undefined;
+  const search = useCallback(
+    async (query: CaseQuery, { refresh = false, court: code, ecourts }: Partial<SearchAsk> = {}) => {
+      running.current?.abort(); // a new search replaces one still running
+      const controller = new AbortController();
+      running.current = controller;
+      setState((s) => ({ status: "loading", query, startedAt: Date.now(), previous: previousFor(s, query) }));
       try {
-        answer = await ask({ court, ecourts });
+        const ask = (more: Partial<SearchAsk>) =>
+          caseStatusApi.search(query, {
+            refresh,
+            ...more,
+            signal: controller.signal,
+            onQueued: (queue) => setState((s) => (s.status === "loading" ? { ...s, queue } : s)),
+          });
+        let answer: CaseAnswer;
+        let notice: string | undefined;
+        try {
+          answer = await ask({ court: code, ecourts });
+        } catch (error) {
+          // The court's site did not answer: search eCourts, which names the case type its own way.
+          const typeName = onEcourts(searched, query.benchId) && caseTypeName(query.benchId, query.caseType);
+          if (!code || !typeName || !(error instanceof ApiError) || error.status !== 502) throw error;
+          answer = await ask({ ecourts: { typeName } });
+          notice = "The court's website did not answer, so this came from eCourts.";
+        }
+        const reason = notice ?? answer.stale?.reason;
+        setState({
+          status: "found",
+          query,
+          result: answer.result,
+          fetchedAt: Date.parse(answer.fetchedAt),
+          ...(answer.origin ? { origin: answer.origin } : {}),
+          ...(reason ? { notice: reason } : {}),
+        });
       } catch (error) {
-        // The High Court's site did not answer: search eCourts, which names the case type its own way.
-        const typeName = caseTypeName(query.benchId, query.caseType);
-        if (!court || !typeName || !(error instanceof ApiError) || error.status !== 502) throw error;
-        answer = await ask({ ecourts: { typeName } });
-        notice = "The High Court's website did not answer, so this came from eCourts.";
+        if (controller.signal.aborted) return;
+        setState((s) => {
+          // A failed refresh keeps the case on screen and says what went wrong.
+          if (s.status === "loading" && s.previous) return { ...s.previous, refreshError: messageOf(error) };
+          return failure(query, error);
+        });
       }
-      const reason = notice ?? answer.stale?.reason;
-      setState({
-        status: "found",
-        query,
-        result: answer.result,
-        fetchedAt: Date.parse(answer.fetchedAt),
-        ...(answer.origin ? { origin: answer.origin } : {}),
-        ...(reason ? { notice: reason } : {}),
-      });
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setState((s) => {
-        // A failed refresh keeps the case on screen and says what went wrong.
-        if (s.status === "loading" && s.previous) return { ...s.previous, refreshError: messageOf(error) };
-        return failure(query, error);
-      });
-    }
-  }, []);
+    },
+    [searched],
+  );
 
   /** Stops the search (the backend drops it once we stop asking); a refresh falls back to the case on screen. */
   const cancel = useCallback(() => {

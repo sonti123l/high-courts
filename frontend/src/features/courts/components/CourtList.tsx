@@ -1,6 +1,7 @@
 import type { Court } from "@highcourts/shared";
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { isSupremeCourt } from "../supreme-court";
 import { useCourtFilter } from "../useCourtFilter";
 import { CourtListItem } from "./CourtListItem";
 
@@ -14,13 +15,14 @@ interface Props {
 export function CourtList({ courts, hoveredId, onHover }: Props) {
   const [query, setQuery] = useState("");
   const list = useCourtFilter(courts, query);
-  const count = (has: (c: Court) => boolean) => courts.filter(has).length;
+  const highCourts = courts.filter((c) => !isSupremeCourt(c));
+  const count = (has: (c: Court) => boolean) => highCourts.filter(has).length;
 
   return (
     <aside className="flex min-h-0 w-full shrink-0 flex-col border-t bg-background lg:w-[400px] lg:border-t-0 lg:border-l">
       <div className="shrink-0 space-y-3 border-b p-4">
         <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-          <span className="rounded-full bg-muted px-2 py-0.5">{courts.length} High Courts</span>
+          <span className="rounded-full bg-muted px-2 py-0.5">{highCourts.length} High Courts</span>
           <span className="rounded-full bg-muted px-2 py-0.5">{count((c) => c.hasCauseList)} cause lists</span>
           <span className="rounded-full bg-muted px-2 py-0.5">{count((c) => !!c.displayBoard)} display boards</span>
           <span className="rounded-full bg-muted px-2 py-0.5">{count((c) => !!c.roster)} rosters</span>

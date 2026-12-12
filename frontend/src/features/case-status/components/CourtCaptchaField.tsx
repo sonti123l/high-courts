@@ -4,26 +4,30 @@ import type { useCourtCaptcha } from "../hooks/useCourtCaptcha";
 interface Props {
   id: string;
   captcha: ReturnType<typeof useCourtCaptcha>;
+  /** eCourts has the bench too, and is searched when the court's site cannot be reached. */
+  thenEcourts: boolean;
   value: string;
   onChange: (value: string) => void;
   inputClass: string;
 }
 
 /**
- * The court site's CAPTCHA, typed by the visitor: the search goes to the High Court's own site
- * first. When the site cannot be reached, the form says the search will go to eCourts instead.
+ * The court site's CAPTCHA, typed by the visitor: the search goes to the court's own site
+ * first. When the site cannot be reached, the form says so, and whether eCourts is searched instead.
  */
-export function CourtCaptchaField({ id, captcha, value, onChange, inputClass }: Props) {
+export function CourtCaptchaField({ id, captcha, thenEcourts, value, onChange, inputClass }: Props) {
   const { state, next } = captcha;
   if (state.status === "off") return null;
   return (
     <div className="grid gap-1 sm:col-span-2 lg:col-span-5">
       <label htmlFor={id} className="text-muted-foreground text-xs">
-        Code from the High Court's website
+        Code from the court's website (if it is a sum, type the answer)
       </label>
       {state.status === "error" ? (
         <p className="text-muted-foreground text-sm">
-          The court's website is not answering, so this search will go to eCourts.{" "}
+          {thenEcourts
+            ? "The court's website is not answering, so this search will go to eCourts."
+            : "The court's website is not answering right now."}{" "}
           <button type="button" onClick={next} className="underline underline-offset-2">
             Try the court's site again
           </button>

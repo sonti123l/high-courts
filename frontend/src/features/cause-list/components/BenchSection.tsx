@@ -27,7 +27,12 @@ export function BenchSection({ bench, open, onToggle, selected, compact, onView 
         className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
       >
         <div className="overflow-hidden">
-          {bench.stale && bench.fetchedAt && <StaleNotice fetchedAt={bench.fetchedAt} />}
+          {bench.stale && bench.fetchedAt && (
+            <StaleNotice
+              fetchedAt={bench.fetchedAt}
+              source={bench.bench.source === "ecourts" ? "eCourts" : "The court's website"}
+            />
+          )}
           {bench.fromCourtSite && (
             <CourtSiteNotice link={bench.bench.source === "ecourts" ? bench.bench.backupLink : undefined} />
           )}
