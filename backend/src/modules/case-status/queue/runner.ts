@@ -2,7 +2,7 @@ import type { CaseStatusJobRow } from "../../../db/schema/index.js";
 import { saveOutcome } from "../case-cache.js";
 import type { FetchOutcome } from "../ecourts-fetch.js";
 import { pauseSearches } from "./budget.js";
-import { claimNext, cleanUpJobs, finish, STUCK_SECONDS, touch } from "./jobs.js";
+import { claimNext, cleanUpJobs, finish, isStuck, touch } from "./jobs.js";
 
 /** Does the eCourts search for a job (fetchCase, or a stand-in in tests). */
 export type CaseFetcher = (job: CaseStatusJobRow) => Promise<FetchOutcome>;
@@ -45,8 +45,7 @@ export async function advance(jobId: string, fetcher: CaseFetcher): Promise<Case
   const job = await touch(jobId);
   if (!job || job.status === "done" || job.status === "failed") return job;
   if (job.status === "running") {
-    const stuck = job.startedAt && Date.now() - job.startedAt.getTime() > STUCK_SECONDS * 1000;
-    if (!stuck) return job;
+    if (!isStuck(job)) return job;
     await cleanUpJobs();
     return touch(jobId);
   }

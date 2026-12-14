@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { HttpError } from "../../shared/http/http-error.js";
+import { limitDocuments } from "../../shared/http/limit-visitor.js";
 import { requireCron } from "../../shared/http/require-admin.js";
 import { idParam, validate } from "../../shared/http/validate.js";
+import { cleanUpCaseStatus } from "../case-status/clean-up.js";
 import { causeListPdf } from "./cause-list-pdf.js";
 import { causeListQuery, pdfQuery, warmUpParam } from "./cause-lists.schemas.js";
 import { getCourtCauseList } from "./cause-lists.service.js";
@@ -11,13 +13,19 @@ import { warmUpCauseLists } from "./warm-up.js";
 /** Mounted at /api. */
 export const causeListsRoutes = new Hono()
   /** Every list a court published for a date, per bench. */
-  .get("/courts/:id/cause-list", validate("param", idParam), validate("query", causeListQuery), async (c) => {
-    const list = await getCourtCauseList(c.req.valid("param").id, c.req.valid("query").date);
-    c.header("Cache-Control", causeListCacheControl(list));
-    return c.json(list);
-  })
+  .get(
+    "/courts/:id/cause-list",
+    limitDocuments,
+    validate("param", idParam),
+    validate("query", causeListQuery),
+    async (c) => {
+      const list = await getCourtCauseList(c.req.valid("param").id, c.req.valid("query").date);
+      c.header("Cache-Control", causeListCacheControl(list));
+      return c.json(list);
+    },
+  )
   /** One list's PDF (use the pdfPath from the cause-list response): from eCourts, else the court's own site. */
-  .get("/cause-list/pdf", validate("query", pdfQuery), async (c) => {
+  .get("/cause-list/pdf", limitDocuments, validate("query", pdfQuery), async (c) => {
     const { date, filename, ...bench } = c.req.valid("query");
     const result = await causeListPdf(bench, date, filename);
     if (!result.ok && result.redirect) {
@@ -32,9 +40,10 @@ export const causeListsRoutes = new Hono()
       "Content-Disposition": `inline; filename="causelist_${bench.state}_${bench.court}_${date}.pdf"`,
     });
   })
-  /** Vercel Cron (vercel.json): reads every bench's lists for the day before visitors ask. */
+  /** The scheduled job: reads every bench's lists for the day before visitors ask, and clears out old searches. */
   .get("/cause-lists/warm-up/:day", requireCron, validate("param", warmUpParam), async (c) => {
-    const report = await warmUpCauseLists(c.req.valid("param").day === "tomorrow" ? 1 : 0);
+    const daysAhead = c.req.valid("param").day === "tomorrow" ? 1 : 0;
+    const [report] = await Promise.all([warmUpCauseLists(daysAhead), cleanUpCaseStatus()]);
     c.header("Cache-Control", "no-store");
     return c.json(report);
   });

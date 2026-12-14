@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { limitDocuments } from "../../shared/http/limit-visitor.js";
 import { httpUrl, id, validate } from "../../shared/http/validate.js";
 import { PDF_CACHE_CONTROL } from "../cause-lists/freshness.js";
 import { siteList } from "./site-list.js";
@@ -24,7 +25,7 @@ const LIST_CACHE_CONTROL = "public, max-age=600, s-maxage=600";
 
 /** Mounted at /api/official-sites. */
 export const officialSitesRoutes = new Hono()
-  .get("/pdf", validate("query", pdfQuery), async (c) => {
+  .get("/pdf", limitDocuments, validate("query", pdfQuery), async (c) => {
     const { bench, url, file } = c.req.valid("query");
     const pdf = await sitePdf(bench, url ? { url } : { file: file as string });
     const name =
@@ -40,7 +41,7 @@ export const officialSitesRoutes = new Hono()
       "Content-Disposition": `inline; filename="${name.replace(/[^\w.-]+/g, "_")}"`,
     });
   })
-  .get("/list", validate("query", listQuery), async (c) => {
+  .get("/list", limitDocuments, validate("query", listQuery), async (c) => {
     const { bench, list } = c.req.valid("query");
     return c.body(await siteList(bench, list), 200, {
       "Content-Type": "text/html; charset=utf-8",

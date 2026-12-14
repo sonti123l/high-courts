@@ -1,3 +1,4 @@
+import { CircuitBreaker } from "../../shared/resilience/circuit-breaker.js";
 import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
 import { findListByFilename } from "./ecourts.parser.js";
 
@@ -10,11 +11,17 @@ const ECOURTS_CASES = "https://hcservices.ecourts.gov.in/ecourtindiaHC/cases";
 const QUERY_TIMEOUT_MS = 60_000;
 const PDF_TIMEOUT_MS = 120_000;
 
+/** While eCourts is down, benches go straight to their court's site or saved copy instead of each waiting it out. */
+const ecourts = new CircuitBreaker({ failures: 5, openMs: 30_000 });
+
 /**
  * Runs the date query for one bench. Returns the raw answer and the session cookie. `timeoutMs`:
  * shorter for a bench whose court's site can answer instead, so its visitor is not kept waiting.
  */
-export async function queryCauseLists(bench: EcourtsBenchCodes, date: string, timeoutMs = QUERY_TIMEOUT_MS) {
+export const queryCauseLists = (bench: EcourtsBenchCodes, date: string, timeoutMs = QUERY_TIMEOUT_MS) =>
+  ecourts.run("eCourts", () => runQuery(bench, date, timeoutMs));
+
+async function runQuery(bench: EcourtsBenchCodes, date: string, timeoutMs: number) {
   const res = await fetch(`${ECOURTS_CASES}/highcourt_causelist_qry.php`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
