@@ -15,5 +15,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Format + lint, file-size limit, and type-check of every package.
+      # Format + lint, file-size limit, and type-check of every package, and the tests.
       - run: pnpm check

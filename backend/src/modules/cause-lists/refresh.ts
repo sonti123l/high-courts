@@ -1,5 +1,6 @@
 import type { Bench, CauseListEntry } from "@highcourts/shared";
 import { waitUntil } from "@vercel/functions";
+import { singleFlight } from "../../shared/resilience/single-flight.js";
 import { getBench } from "../benches/benches.service.js";
 import type { EcourtsBenchCodes } from "../benches/ecourts-url.js";
 import { siteOf } from "../official-sites/index.js";
@@ -56,20 +57,15 @@ async function readLists(bench: Bench, date: string): Promise<Omit<SavedList, "f
 }
 
 /** Reads in progress on this server, by bench and date. */
-const running = new Map<string, Promise<SavedList>>();
+const reads = singleFlight<SavedList>();
 
 /** Reads a bench's lists and saves them; joins the read already in progress for the same bench and date. */
 export function refreshOnce(bench: Bench, date: string): Promise<SavedList> {
-  const key = `${benchKey(listKey(bench))}@${date}`;
-  const inFlight = running.get(key);
-  if (inFlight) return inFlight;
-  const read = (async () => {
+  return reads(`${benchKey(listKey(bench))}@${date}`, async () => {
     const list = { ...(await readLists(bench, date)), fetchedAt: new Date() };
     await saveList(listKey(bench), date, list);
     return list;
-  })().finally(() => running.delete(key));
-  running.set(key, read);
-  return read;
+  });
 }
 
 /**

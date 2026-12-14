@@ -1,7 +1,7 @@
 import type { BenchCaseTypes, CaseSearchResponse, CaseType, CourtCaptcha } from "@highcourts/shared";
 import { eq, lt } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { type BenchRow, courtVisits } from "../../db/schema/index.js";
+import { type BenchRow, type CaseStatusResultRow, courtVisits } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
 import { courtCaseStatusUrl } from "../courts/courts.service.js";
 import {
@@ -15,7 +15,7 @@ import type { VisitState } from "../official-sites/visit.js";
 import { answerFrom, NOT_FOUND, staleOr } from "./answers.js";
 import { isUsable, readResult, saveOutcome } from "./case-cache.js";
 import { keyOf } from "./case-key.js";
-import { siteKey } from "./site-search.js";
+import { siteKey, siteSearches } from "./site-search.js";
 
 /**
  * Case status from the court's own site first, eCourts second, for eCourts benches whose
@@ -73,6 +73,10 @@ export async function courtCaseTypes(
 export const courtTypeName = (benchId: number, code: string) =>
   typesCache.get(benchId)?.types.find((t) => t.code === code)?.name;
 
+/** Deletes visits whose CAPTCHA can no longer be used. */
+export const pruneVisits = () =>
+  db.delete(courtVisits).where(lt(courtVisits.createdAt, new Date(Date.now() - VISIT_MS)));
+
 export async function courtCaptcha(row: BenchRow, search: CourtSearch): Promise<CourtCaptcha> {
   if (!search.start) throw new HttpError(404, "This court's search has no CAPTCHA.");
   let start: Awaited<ReturnType<NonNullable<CourtSearch["start"]>>>;
@@ -81,7 +85,7 @@ export async function courtCaptcha(row: BenchRow, search: CourtSearch): Promise<
   } catch (error) {
     throw siteDown(error);
   }
-  await db.delete(courtVisits).where(lt(courtVisits.createdAt, new Date(Date.now() - VISIT_MS)));
+  await pruneVisits();
   const [visit] = await db
     .insert(courtVisits)
     .values({ benchId: row.id, state: start.state })
@@ -112,15 +116,24 @@ export async function courtSearchCase(
   const k = siteKey(row.id, query);
   const stored = await readResult(keyOf(k));
   if (stored && isUsable(stored, attempt.refresh)) return answerFrom(stored, "cache");
-  let captcha: { state: VisitState; answer: string } | undefined;
-  if (search.start) {
-    if (!attempt.visitId || !attempt.captcha) {
-      throw new HttpError(428, "Type the code shown in the form, then search.");
-    }
-    const state = await takeVisit(attempt.visitId, row.id);
-    if (!state) throw new HttpError(410, "That code has expired. Type the new one and search again.");
-    captcha = { state, answer: attempt.captcha };
+  // Without a CAPTCHA, visitors asking for the same case at once share one search.
+  if (!search.start) return siteSearches(keyOf(k), () => askCourt(row, search, query, stored));
+  if (!attempt.visitId || !attempt.captcha) {
+    throw new HttpError(428, "Type the code shown in the form, then search.");
   }
+  const state = await takeVisit(attempt.visitId, row.id);
+  if (!state) throw new HttpError(410, "That code has expired. Type the new one and search again.");
+  return askCourt(row, search, query, stored, { state, answer: attempt.captcha });
+}
+
+async function askCourt(
+  row: BenchRow,
+  search: CourtSearch,
+  query: CaseQuery,
+  stored: CaseStatusResultRow | undefined,
+  captcha?: { state: VisitState; answer: string },
+): Promise<CaseSearchResponse> {
+  const k = siteKey(row.id, query);
   let cases: Awaited<ReturnType<CourtSearch["search"]>>;
   try {
     cases = await search.search(benchRef(row), query, captcha);

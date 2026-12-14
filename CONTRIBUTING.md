@@ -39,7 +39,8 @@ modules/<feature>/
   <feature>.schemas.ts   zod schemas for the requests
   <feature>.service.ts   the logic and database access
   …                      feature-specific helpers (e.g. ecourts.client.ts)
-shared/http/             errors, validation helper, admin-key guard
+shared/http/             errors, validation helper, admin-key guard, visitor limits
+shared/resilience/       job batches, circuit breaker, single flight (see docs/engineering-map.md)
 automation/              the Playwright search runner (CLI: pnpm --filter backend search)
 ```
 
@@ -74,7 +75,7 @@ to `components/`. Data loading goes in a hook, not in the component body.
 
 ```bash
 pnpm fix     # format + safe fixes
-pnpm check   # what CI runs: must pass
+pnpm check   # what CI runs (format, lint, file sizes, types, tests): must pass
 ```
 
 Editors: install the Biome extension (recommended in `.vscode/extensions.json`); it formats

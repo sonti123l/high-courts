@@ -1,6 +1,7 @@
 import type { Dispatcher } from "undici";
 import { env } from "../../../config/env.js";
 import { HttpError } from "../../../shared/http/http-error.js";
+import { CircuitBreaker } from "../../../shared/resilience/circuit-breaker.js";
 import { fetchDirect } from "./fetch-direct.js";
 import { fetchInBrowser } from "./fetch-in-browser.js";
 import { forgetRoute, knownRoute, rememberRoute } from "./route-memory.js";
@@ -80,8 +81,15 @@ async function findRoute(url: URL, req: ProxyRequest): Promise<Upstream> {
   return upstream;
 }
 
-/** Fetches from the court's site, the way that last worked for it if one is remembered. */
-export async function fetchFromCourtSite(url: URL, req: ProxyRequest): Promise<Upstream> {
+/** Several failures in a row, not one: a framed page asks for dozens of files, and one slow file is not an outage. */
+const sites = new CircuitBreaker({ failures: 5, openMs: 30_000 });
+
+/** Fetches from the court's site. A site that keeps failing is left alone for a moment (CircuitBreaker). */
+export const fetchFromCourtSite = (url: URL, req: ProxyRequest): Promise<Upstream> =>
+  sites.run(url.host, () => fetchKnownWay(url, req));
+
+/** The way that last worked for the site if one is remembered, else every way in turn. */
+async function fetchKnownWay(url: URL, req: ProxyRequest): Promise<Upstream> {
   const known = await knownRoute(url.origin);
   // The routes are shared by every server: a "browser" route found locally is no use on Vercel.
   if (known === undefined || (known === "browser" && !canUseBrowser)) return findRoute(url, req);

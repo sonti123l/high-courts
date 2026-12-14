@@ -23,6 +23,9 @@ servers or more money do not raise it. Fewer searches to eCourts do:
 | Per-visitor limit             | `case-status.service.ts` | 3 searches waiting at once and 30 an hour per visitor (hashed IP), so one person or bot cannot use up everyone's allowance |
 | Old answer over an error      | `answers.ts`             | while eCourts refuses or fails, a case found before is shown, marked with its date                                         |
 
+A search whose server died is closed when the next visitor asks for that case, or by the clean-up that
+runs with the scheduled warm-up (`clean-up.ts`), which also deletes answers older than 60 days.
+
 There is no separate worker process. The visitors' own requests move the line
 (`queue/runner.ts`): each request (a new search, or "how is my search doing?" every 2 s)
 claims the next search in line if the budget allows, runs it and stores the answer. One SQL

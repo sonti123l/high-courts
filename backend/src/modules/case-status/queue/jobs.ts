@@ -10,8 +10,22 @@ export const LIVE_SECONDS = 20;
 export const STUCK_SECONDS = 150;
 const KEEP_FINISHED_MS = 24 * 60 * 60_000;
 
-/** Puts a search in line, or joins the one already waiting or running for the same case. */
+/** Whether a search died with the server instance that was running it. */
+export const isStuck = (job: CaseStatusJobRow) =>
+  job.status === "running" && job.startedAt !== null && Date.now() - job.startedAt.getTime() > STUCK_SECONDS * 1000;
+
+/**
+ * Puts a search in line, or joins the one already waiting or running for the same case. A search
+ * whose server died is closed first: joining it would hand this visitor its failure.
+ */
 export async function enqueue(k: CaseKey, benchId: number, client: string): Promise<CaseStatusJobRow> {
+  const job = await joinLine(k, benchId, client);
+  if (!isStuck(job)) return job;
+  await failStuckJobs();
+  return joinLine(k, benchId, client);
+}
+
+async function joinLine(k: CaseKey, benchId: number, client: string): Promise<CaseStatusJobRow> {
   const [job] = await db
     .insert(caseStatusJobs)
     .values({ key: keyOf(k), ...k, benchId, client })
@@ -107,6 +121,22 @@ export async function usageOf(client: string): Promise<{ lastHour: number; activ
   return row ?? { lastHour: 0, active: 0 };
 }
 
+const failStuckJobs = () =>
+  db
+    .update(caseStatusJobs)
+    .set({
+      status: "failed",
+      errorStatus: 502,
+      errorMessage: "The search was interrupted. Please try again.",
+      finishedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(caseStatusJobs.status, "running"),
+        lt(caseStatusJobs.startedAt, sql`now() - make_interval(secs => ${STUCK_SECONDS})`),
+      ),
+    );
+
 /** Fails searches whose server died mid-search or that nobody waits for, and forgets old ones. */
 export async function cleanUpJobs(): Promise<void> {
   await db
@@ -118,15 +148,7 @@ export async function cleanUpJobs(): Promise<void> {
         lt(caseStatusJobs.lastSeenAt, sql`now() - make_interval(secs => ${LIVE_SECONDS * 3})`),
       ),
     );
-  await db
-    .update(caseStatusJobs)
-    .set({ status: "failed", errorStatus: 502, errorMessage: "The search was interrupted. Please try again." })
-    .where(
-      and(
-        eq(caseStatusJobs.status, "running"),
-        lt(caseStatusJobs.startedAt, sql`now() - make_interval(secs => ${STUCK_SECONDS})`),
-      ),
-    );
+  await failStuckJobs();
   await db
     .delete(caseStatusJobs)
     .where(

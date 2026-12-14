@@ -1,6 +1,7 @@
-import type { BenchCaseTypes, CaseSearchResponse } from "@highcourts/shared";
-import type { BenchRow } from "../../db/schema/index.js";
+import type { BenchCaseTypes, CaseRecord, CaseSearchResponse } from "@highcourts/shared";
+import type { BenchRow, CaseStatusResultRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
+import { singleFlight } from "../../shared/resilience/single-flight.js";
 import { type CaseQuery, siteOf } from "../official-sites/index.js";
 import { answerFrom, NOT_FOUND, staleOr } from "./answers.js";
 import { isUsable, readResult, saveOutcome } from "./case-cache.js";
@@ -39,16 +40,28 @@ export async function siteCaseTypes(row: BenchRow): Promise<BenchCaseTypes> {
   }
 }
 
+/** Searches under way on this server, by case: visitors asking for the same case at once share one. */
+export const siteSearches = singleFlight<CaseSearchResponse>();
+
 export async function siteSearchCase(row: BenchRow, query: CaseQuery, refresh: boolean): Promise<CaseSearchResponse> {
   const { site, bench } = siteOf(row);
   if (!site.searchCase) throw new HttpError(404, NOT_OFFERED);
   const k = siteKey(bench.id, query);
   const stored = await readResult(keyOf(k));
   if (stored && isUsable(stored, refresh)) return answerFrom(stored, "cache");
+  return siteSearches(keyOf(k), () => searchSite(row, query, stored));
+}
 
-  let cases: Awaited<ReturnType<NonNullable<typeof site.searchCase>>>;
+async function searchSite(
+  row: BenchRow,
+  query: CaseQuery,
+  stored: CaseStatusResultRow | undefined,
+): Promise<CaseSearchResponse> {
+  const { site, bench } = siteOf(row);
+  const k = siteKey(bench.id, query);
+  let cases: CaseRecord[];
   try {
-    cases = await site.searchCase(bench, query);
+    cases = (await site.searchCase?.(bench, query)) ?? [];
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error(`[case-status] ${row.site} search failed for ${keyOf(k)}:`, reason);

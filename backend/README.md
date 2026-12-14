@@ -98,7 +98,9 @@ warm-up at about 06:00 and 07:00 IST for today and 20:00 and 21:00 IST for tomor
 there; on the Hobby plan a job runs at some point within its hour). The second run of each pair reads
 only benches the first missed. The route needs `Authorization: Bearer <CRON_SECRET>` (Vercel sends it)
 or the admin key, to run it by hand. It answers `{ date, read, skipped, failed, notReached }`, and the
-same is in the function logs as `[warm-up]`.
+same is in the function logs as `[warm-up]`. Benches that fail are tried once more at the end of the run, and
+the run also clears out old case searches (`case-status/clean-up.ts`). What else protects the courts'
+sites and where: [docs/engineering-map.md](../docs/engineering-map.md).
 
 **Search configs** (Playwright) — `/api/court-searches`
 
