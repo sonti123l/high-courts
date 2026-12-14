@@ -6,7 +6,7 @@ import { renderListPage } from "./list-page.js";
 /** A cause list a bench's site gives as data, rendered as a page (siteListPath). */
 export async function siteList(benchId: number, list: string): Promise<string> {
   const { site, bench } = siteOf(await getBench(benchId));
-  if (!site.listPage) throw new HttpError(404, "This court's site has no such list");
+  if (!site.listPage) throw new HttpError(404, "This list is no longer available");
   try {
     return renderListPage(await site.listPage(bench, list));
   } catch (error) {

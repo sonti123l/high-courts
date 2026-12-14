@@ -29,7 +29,7 @@ async function runOne(fetcher: CaseFetcher): Promise<boolean> {
   await finish(
     job.id,
     outcome.kind === "limited"
-      ? { status: 429, message: "eCourts is limiting searches right now." }
+      ? { status: 429, message: "Too many searches are running right now." }
       : outcome.kind === "failed"
         ? { status: 502, message: outcome.message }
         : undefined,

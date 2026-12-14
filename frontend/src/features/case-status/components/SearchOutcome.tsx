@@ -1,7 +1,7 @@
 import { Clock, ExternalLink, FileSearch, KeyRound, RotateCw, SearchX, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SearchState } from "../hooks/useCaseSearch";
-import { type CaseSource, capitalised } from "../lib/case-source";
+import type { CaseSource } from "../lib/case-source";
 
 type Outcome = Extract<SearchState, { status: "idle" | "notFound" | "limited" | "error" | "captcha" }>;
 
@@ -44,7 +44,7 @@ export function SearchOutcome({
       Icon: FileSearch,
       tone: "bg-muted text-muted-foreground",
       title: "Look up a case",
-      text: `Choose the case type and enter the case number and year to see its status, hearings and orders from ${source.name}.`,
+      text: "Choose the case type and enter the case number and year to see its status, hearings and orders.",
       retry: false,
     },
     notFound: {
@@ -57,14 +57,14 @@ export function SearchOutcome({
     limited: {
       Icon: Clock,
       tone: "bg-amber-100 text-amber-800",
-      title: "eCourts is busy",
+      title: "The search is busy",
       text: "",
       retry: true,
     },
     captcha: {
       Icon: KeyRound,
       tone: "bg-muted text-muted-foreground",
-      title: "Type the code from the court's website",
+      title: "Type the code shown in the form",
       text: "",
       retry: false,
     },
@@ -81,9 +81,7 @@ export function SearchOutcome({
     state.status === "idle"
       ? view.text
       : state.status === "notFound"
-        ? source.thenEcourts
-          ? `Neither ${source.name} nor eCourts has ${label}. Check the case type, number and year.`
-          : `${capitalised(source.name)} has no ${label}${source.ecourts ? " for this bench" : ""}. Check the case type, number and year.`
+        ? `There is no ${label}${source.ecourts ? " for this bench" : ""}. Check the case type, number and year.`
         : state.status === "limited"
           ? `${state.message} Searches you or others made before still open instantly. This search tries again by itself${left ? ` in ${clock(left)}` : ""}.`
           : state.message;
@@ -102,7 +100,7 @@ export function SearchOutcome({
           rel="noreferrer"
           className="inline-flex items-center gap-2 text-sm underline underline-offset-2"
         >
-          Search on the court's own website <ExternalLink className="size-3.5" />
+          Search in a new tab <ExternalLink className="size-3.5" />
         </a>
       )}
       {view.retry && (

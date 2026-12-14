@@ -129,7 +129,7 @@ export const seedCourts: SeedCourt[] = [
     websiteCauseListUrl: "https://hckinfo.keralacourts.in/digicourt/Casedetailssearch/Advocatesearch",
     caseStatusUrl: "https://hckinfo.keralacourts.in/digicourt/Casedetailssearch/Statuscasenovoice",
     displayBoard: { url: "https://ecourt.keralacourts.in/digicourt/Courtdisplay/smarttvdat" },
-    roster: { url: "https://highcourt.kerala.gov.in/", note: "Court home page — the roster is not linked directly" },
+    roster: { url: "https://highcourt.kerala.gov.in/" },
     benches: [
       {
         name: "Principal Bench",
@@ -290,7 +290,7 @@ export const seedCourts: SeedCourt[] = [
     stateCodes: ["hp"],
     websiteCauseListUrl: "https://highcourt.hp.gov.in/causelist/netbd.php",
     displayBoard: { url: "https://highcourt.hp.gov.in/websitedisplay/hcscreen.php" },
-    roster: { url: "https://highcourt.hp.gov.in/", note: "Court home page — the roster is not linked directly" },
+    roster: { url: "https://highcourt.hp.gov.in/rosterboard.html" },
     caseStatusUrl: "https://highcourt.hp.gov.in/",
     benches: [
       {

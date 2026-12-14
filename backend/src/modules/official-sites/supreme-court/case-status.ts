@@ -92,9 +92,7 @@ async function loadTab(visit: SiteVisit, bench: CourtBenchRef, diary: Diary, tab
       console.warn(`[supreme-court] ${diary.no}/${diary.year} ${tab.name}:`, error);
     }
   }
-  return [
-    { kind: "text", title: tab.title, text: "The court's website did not send this part. Refresh to try again." },
-  ];
+  return [{ kind: "text", title: tab.title, text: "This part could not be loaded. Refresh to try again." }];
 }
 
 async function openCase(visit: SiteVisit, bench: CourtBenchRef, diary: Diary, caseNumber: string): Promise<CaseRecord> {

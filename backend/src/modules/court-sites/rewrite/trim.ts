@@ -1,29 +1,19 @@
-/**
- * Court pages are shown as the court sends them, except on sites listed here, where everything
- * around the content (menus, footer, chat bot) is left out.
- */
-interface Trim {
-  /** Hides what is not content. */
-  css: string;
-  /** Scripts, stylesheets and images not loaded at all, by address. */
-  drop: RegExp;
-}
-
-const TRIMS: Record<string, Trim> = {
-  // The Supreme Court's roster page: only its table, without the "SuSahayak" chat bot.
-  "www.sci.gov.in": {
-    css: "body > :not(main), main .page-head, main .switchViewHead { display: none !important }",
-    drop: /vani-hyd\.nic\.in|vani-chatbot/i,
-  },
-};
+import { PAGE_TRIMS, TRIMS } from "./trims.js";
 
 const LOADED = /<script\b[^>]*\bsrc=[^>]*>\s*<\/script>|<(?:link|img)\b[^>]*>/gi;
 
-/** The page without what its site's entry leaves out. */
-export function trimPage(html: string, host: string): string {
-  const trim = TRIMS[host];
-  // Without a <main> the rule would hide everything: show the page whole instead.
-  if (!trim || !/<main\b/i.test(html)) return html;
-  const style = `<style>${trim.css}</style>`;
-  return html.replace(LOADED, (tag) => (trim.drop.test(tag) ? "" : tag)).replace(/<\/head>/i, (end) => style + end);
+/**
+ * The page with only its display board or roster showing (see trims.ts for what each site leaves
+ * out). A site not listed there is shown as the court sends it.
+ */
+export function trimPage(html: string, page: URL): string {
+  const trim = PAGE_TRIMS[page.host + page.pathname] ?? TRIMS[page.host];
+  if (!trim || (trim.needs && !trim.needs.test(html))) return html;
+  if (trim.rebuild) return trim.rebuild(html) ?? html;
+  const { hide, css = "", drop } = trim;
+  const hidden = hide.length ? `${hide.join(", ")} { display: none !important }` : "";
+  const style = `<style>${hidden}\n${css}</style>`;
+  const kept = drop ? html.replace(LOADED, (tag) => (drop.test(tag) ? "" : tag)) : html;
+  // Last in the head, so it comes after the site's own stylesheets.
+  return /<\/head>/i.test(kept) ? kept.replace(/<\/head>/i, (end) => style + end) : style + kept;
 }

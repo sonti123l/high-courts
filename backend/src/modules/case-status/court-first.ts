@@ -115,7 +115,7 @@ export async function courtSearchCase(
   let captcha: { state: VisitState; answer: string } | undefined;
   if (search.start) {
     if (!attempt.visitId || !attempt.captcha) {
-      throw new HttpError(428, "Type the code from the court's website shown in the form, then search.");
+      throw new HttpError(428, "Type the code shown in the form, then search.");
     }
     const state = await takeVisit(attempt.visitId, row.id);
     if (!state) throw new HttpError(410, "That code has expired. Type the new one and search again.");

@@ -11,8 +11,6 @@ type Found = {
   result: CaseSearchResult;
   /** When eCourts gave this answer (ms): now, or an earlier search shared by everyone. */
   fetchedAt: number;
-  /** Where the case is from: eCourts also for a bench whose court's site was searched first. */
-  origin?: "ecourts" | "court-site";
   /** Why an older answer is shown (eCourts limiting or not answering). */
   notice?: string;
   refreshError?: string;
@@ -74,7 +72,6 @@ export function useCaseSearch(court: Court) {
             onQueued: (queue) => setState((s) => (s.status === "loading" ? { ...s, queue } : s)),
           });
         let answer: CaseAnswer;
-        let notice: string | undefined;
         try {
           answer = await ask({ court: code, ecourts });
         } catch (error) {
@@ -82,15 +79,13 @@ export function useCaseSearch(court: Court) {
           const typeName = onEcourts(searched, query.benchId) && caseTypeName(query.benchId, query.caseType);
           if (!code || !typeName || !(error instanceof ApiError) || error.status !== 502) throw error;
           answer = await ask({ ecourts: { typeName } });
-          notice = "The court's website did not answer, so this came from eCourts.";
         }
-        const reason = notice ?? answer.stale?.reason;
+        const reason = answer.stale?.reason;
         setState({
           status: "found",
           query,
           result: answer.result,
           fetchedAt: Date.parse(answer.fetchedAt),
-          ...(answer.origin ? { origin: answer.origin } : {}),
           ...(reason ? { notice: reason } : {}),
         });
       } catch (error) {

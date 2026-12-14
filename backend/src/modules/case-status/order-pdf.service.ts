@@ -42,7 +42,7 @@ export async function getOrderPdf(
       if (now.errorStatus === 429) throw limitedError(undefined);
       throw new HttpError(502, now.errorMessage ?? "eCourts did not answer.");
     }
-    if (Date.now() > deadline) throw new HttpError(503, "eCourts is busy. Please try again in a minute.", 30);
+    if (Date.now() > deadline) throw new HttpError(503, "The search is busy. Please try again in a minute.", 30);
     await sleep(POLL_MS);
   }
   const fresh = await readResult(caseParam);

@@ -70,7 +70,7 @@ export async function supremeCourtCauseLists(bench: SiteBenchRef, date: string):
   // A day's lists leave the page once it is over. Saying "none" then would replace the copy saved
   // while they were there, so a court day that is missing is an error, which keeps that copy.
   if (!lists.length && !isWeekend(date) && (isPastDate(date) || date === indiaDate())) {
-    throw new Error("The Supreme Court's website lists only current and coming dates, and has nothing for this one.");
+    throw new Error("Only current and coming dates are listed, and there is nothing for this one.");
   }
   return pdfEntries(bench, date, lists);
 }

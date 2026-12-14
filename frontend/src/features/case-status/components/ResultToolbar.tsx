@@ -1,6 +1,5 @@
 import { Check, Copy, Link2, Loader2, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { CaseSource } from "../lib/case-source";
 
 /** "just now", "3 min ago", "2 h ago", re-rendered every half minute. */
 function useAgo(since: number) {
@@ -42,7 +41,6 @@ function CopyButton({ text, label, Icon }: { text: () => string; label: string; 
 interface Props {
   /** Empty when the source gives none (court sites). */
   cnr: string;
-  source: CaseSource;
   /** When the source gave this answer. */
   fetchedAt: number;
   /** Why an older answer is shown. */
@@ -53,13 +51,13 @@ interface Props {
 }
 
 /** When the case was read from its source, a way to read it again, and ways to share it. */
-export function ResultToolbar({ cnr, source, fetchedAt, notice, refreshing, refreshError, onRefresh }: Props) {
+export function ResultToolbar({ cnr, fetchedAt, notice, refreshing, refreshError, onRefresh }: Props) {
   const ago = useAgo(fetchedAt);
   return (
     <div className="mb-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-muted-foreground text-xs" aria-live="polite">
-          {refreshing ? `Checking ${source.name} for updates…` : `Checked on ${source.name} ${ago}`}
+          {refreshing ? "Checking for updates…" : `Checked ${ago}`}
         </span>
         <button
           type="button"
@@ -75,7 +73,7 @@ export function ResultToolbar({ cnr, source, fetchedAt, notice, refreshing, refr
       </div>
       {notice && !refreshError && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 text-xs">
-          {notice} Showing what {source.name} said {ago}.
+          {notice} Showing what was found {ago}.
         </p>
       )}
       {refreshError && (

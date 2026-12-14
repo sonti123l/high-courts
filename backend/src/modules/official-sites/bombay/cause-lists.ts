@@ -101,6 +101,6 @@ export async function bombayFileUrl(bench: SiteBenchRef, file: string): Promise<
   const [, date, r, c] = file.match(/^(\d{2}-\d{2}-\d{4})\.(\d+)\.(\d+)$/) ?? [];
   if (!date) throw new HttpError(400, "Unknown Bombay cause list");
   const cell = (await listTable(bench, date))[Number(r)]?.[Number(c)];
-  if (!cell) throw new HttpError(404, "This list is no longer on the Bombay High Court site");
+  if (!cell) throw new HttpError(404, "This list is no longer available");
   return cell.url;
 }

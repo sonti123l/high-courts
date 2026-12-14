@@ -1,7 +1,7 @@
 import { Hourglass, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { QueuePlace } from "../api";
-import { type CaseSource, capitalised } from "../lib/case-source";
+import type { CaseSource } from "../lib/case-source";
 
 /** Seconds since `startedAt`, ticking once a second. */
 function useElapsed(startedAt: number) {
@@ -50,7 +50,7 @@ export function SearchProgress({
             {queue.position === 1 ? "Your search is next" : `${queue.position - 1} searches ahead of yours`}
           </h2>
           <p className="mt-1 max-w-md text-muted-foreground text-sm">
-            eCourts accepts only a few searches a minute, so searches for {label} and others take turns. Yours starts in{" "}
+            Only a few searches can run each minute, so they take turns. Yours, for {label}, starts in{" "}
             {roughly(queue.etaSeconds)}. Keep this page open; it will show the case as soon as it is ready.
           </p>
         </div>
@@ -70,15 +70,12 @@ export function SearchProgress({
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </span>
       <div>
-        <h2 className="font-semibold text-lg">
-          Searching {source.name}
-          {source.thenEcourts ? ", then eCourts," : ""} for {label}
-        </h2>
+        <h2 className="font-semibold text-lg">Searching for {label}</h2>
         <p className="mt-1 max-w-md text-muted-foreground text-sm">
           {slow
-            ? `${capitalised(source.name)} is slow right now. Still trying…`
+            ? "The search is slow right now. Still trying…"
             : source.ecourts
-              ? "eCourts asks for a CAPTCHA first, which we solve for you. This usually takes 5–15 seconds."
+              ? "This usually takes 5–15 seconds."
               : "This usually takes a few seconds."}
         </p>
       </div>

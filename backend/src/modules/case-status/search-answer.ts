@@ -37,7 +37,7 @@ function parseMatches(text: string): CaseMatch[] {
 export function readSearchAnswer(text: string): SearchAnswer {
   if (/^(error1|invalid captcha)$/i.test(text)) return { kind: "bad-captcha" };
   if (/^errorDataLimit$/i.test(text)) return { kind: "limited" };
-  if (/^error2$/i.test(text)) return { kind: "error", message: "eCourts says the case number is invalid" };
+  if (/^error2$/i.test(text)) return { kind: "error", message: "This case number is not valid" };
   if (/^error3$/i.test(text)) return { kind: "error", message: "The year must be 4 digits" };
   if (text === "") return { kind: "not-found" };
   const matches = parseMatches(text);
