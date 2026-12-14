@@ -12,7 +12,7 @@ export function DocumentSkeleton() {
             <div className="h-3 animate-pulse rounded bg-muted" style={{ width: `${55 + ((i * 37) % 40)}%` }} />
           </div>
         ))}
-        <p className="mt-6 text-center text-muted-foreground text-xs">Fetching the cause list from eCourts…</p>
+        <p className="mt-6 text-center text-muted-foreground text-xs">Loading the cause list…</p>
       </div>
     </div>
   );

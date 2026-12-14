@@ -19,6 +19,6 @@ export async function ecourtsTypeFor(bench: EcourtsBenchCodes, typeName: string)
   const match =
     types.find((t) => shortName(t.name) === shortName(typeName)) ??
     types.find((t) => fullName(t.name) === fullName(typeName));
-  if (!match) throw new HttpError(409, `eCourts has no case type matching "${typeName}". Choose the case type again.`);
+  if (!match) throw new HttpError(409, `There is no case type matching "${typeName}". Choose the case type again.`);
   return match.code;
 }

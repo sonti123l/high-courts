@@ -127,7 +127,7 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
             rel="noreferrer"
             className="text-xs underline underline-offset-2"
           >
-            {hasEcourts ? "eCourts is not answering: search" : "Search"} on the court's own website
+            Search in a new tab
           </a>
         )}
       </Field>

@@ -30,20 +30,12 @@ function SectionContent({ court, section, ...url }: Props & { section: Section }
     return court.hasCauseList ? (
       <CauseListTab court={court} />
     ) : (
-      <MissingSection
-        title="No eCourts cause list yet"
-        text={`${court.name} has no eCourts bench yet. Add one with POST /api/benches.`}
-      />
+      <MissingSection title="No cause list yet" text="Cause lists for this court are not available here yet." />
     );
   }
   if (section === "case-status") {
     if (court.benches.length === 0) {
-      return (
-        <MissingSection
-          title="No eCourts case status yet"
-          text={`${court.name} has no eCourts bench, so its cases can't be looked up here yet.`}
-        />
-      );
+      return <MissingSection title="No case status yet" text="Cases of this court can't be looked up here yet." />;
     }
     // Each search is a new history entry, so the back button returns to the previous case.
     const onQuery = (q: CaseQuery) =>
@@ -65,7 +57,7 @@ function SectionContent({ court, section, ...url }: Props & { section: Section }
     return (
       <MissingSection
         title={`No ${title.toLowerCase()} found`}
-        text={`${court.name} doesn’t publish a ${title.toLowerCase()} that we could find.`}
+        text={`This court’s ${title.toLowerCase()} is not available here yet.`}
       />
     );
   }

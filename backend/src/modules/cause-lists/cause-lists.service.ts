@@ -1,5 +1,6 @@
 import type { Bench, BenchCauseList, CourtCauseList } from "@highcourts/shared";
 import { HttpError } from "../../shared/http/http-error.js";
+import { publicMessage } from "../../shared/http/public-message.js";
 import { getCourt } from "../courts/courts.service.js";
 import { benchKey, readSavedLists, type SavedList } from "./cause-list-cache.js";
 import { canServeWhileRefreshing, isFresh } from "./freshness.js";
@@ -27,7 +28,7 @@ async function benchCauseList(bench: Bench, date: string, saved: SavedList | und
     return answer(await refreshOnce(bench, date));
   } catch (error) {
     if (saved) return { ...answer(saved), stale: true };
-    return { bench, entries: [], error: messageOf(error) };
+    return { bench, entries: [], error: publicMessage(messageOf(error)) };
   }
 }
 

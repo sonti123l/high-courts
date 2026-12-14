@@ -21,22 +21,22 @@ export function CourtCaptchaField({ id, captcha, thenEcourts, value, onChange, i
   return (
     <div className="grid gap-1 sm:col-span-2 lg:col-span-5">
       <label htmlFor={id} className="text-muted-foreground text-xs">
-        Code from the court's website (if it is a sum, type the answer)
+        Code in the picture (if it is a sum, type the answer)
       </label>
       {state.status === "error" ? (
         <p className="text-muted-foreground text-sm">
           {thenEcourts
-            ? "The court's website is not answering, so this search will go to eCourts."
-            : "The court's website is not answering right now."}{" "}
+            ? "The code could not be loaded. You can search without it."
+            : "The code could not be loaded right now."}{" "}
           <button type="button" onClick={next} className="underline underline-offset-2">
-            Try the court's site again
+            Try again
           </button>
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex h-9 w-40 items-center justify-center overflow-hidden rounded-lg border bg-white">
             {state.status === "ready" ? (
-              <img src={state.image} alt="CAPTCHA from the court's website" className="h-full w-full object-contain" />
+              <img src={state.image} alt="Code to type" className="h-full w-full object-contain" />
             ) : (
               <Loader2 className="size-4 animate-spin text-muted-foreground" />
             )}

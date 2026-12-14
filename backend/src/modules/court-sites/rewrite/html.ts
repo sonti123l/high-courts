@@ -25,7 +25,7 @@ export function rewriteHtml(html: string, courtId: number, sites: string[], page
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, "")
     .replace(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*>/gi, "");
   if (!isDocument) return out;
-  out = trimPage(out, pageUrl.host);
+  out = trimPage(out, pageUrl);
 
   const inject = `<script>${frameScript(courtId, sites)}</script>`;
   if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, (tag) => tag + inject);

@@ -73,7 +73,7 @@ export async function mpListPage(bench: SiteBenchRef, key: string): Promise<List
   const rows = (await mpJudgeRows(branch, list, ymdOf(date), codes.split("-")[0] as string)).filter(
     (row) => coramCodes(row) === wanted,
   );
-  if (!rows.length) throw new HttpError(404, "This list is no longer on the MP High Court site");
+  if (!rows.length) throw new HttpError(404, "This list is no longer available");
 
   const groups: ListDocument["groups"] = [];
   for (const row of rows) {

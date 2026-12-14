@@ -48,7 +48,7 @@ export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Ar
   if ("url" in ref) url = ref.url;
   else {
     const { site, bench } = siteOf(row);
-    if (!site.fileUrl) throw new HttpError(404, "This court's site has no such file");
+    if (!site.fileUrl) throw new HttpError(404, "This file is no longer available");
     url = await site.fileUrl(bench, ref.file);
   }
   let target = new URL(url);
@@ -67,7 +67,7 @@ export async function sitePdf(benchId: number, ref: SitePdfRef): Promise<Uint8Ar
     target = next;
     res = await fetchFromCourtSite(target, { method: "GET", headers: new Headers() });
   }
-  if (res.status === 404) throw new HttpError(404, "The court's site no longer has this PDF");
+  if (res.status === 404) throw new HttpError(404, "This PDF is no longer available");
   // Some court servers put a byte-order mark or blank lines before "%PDF": strip them so every viewer opens the file.
   let junk = 0;
   while (BEFORE_PDF.has(res.body[junk])) junk++;

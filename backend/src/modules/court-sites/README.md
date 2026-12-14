@@ -18,6 +18,13 @@ API under one path per court website:
 
 Only the court's own sites are served — never an arbitrary URL.
 
+## Only the board or roster
+
+`rewrite/trims.ts` lists, by site, what is left out of a framed page: the site's name, menus, side
+columns, footer, chat bots. It is CSS added to the page, so a site that changes its layout shows
+its banner again but never loses its content. Notes and disclaimers about the board are kept.
+Kerala's roster is a pop-up on its home page, so `rewrite/kerala-roster.ts` builds a page for it.
+
 ## Court sites with broken TLS
 
 Several court sites set up HTTPS in ways browsers tolerate but Node refuses: they leave out their
