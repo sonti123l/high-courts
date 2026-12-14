@@ -14,7 +14,7 @@ API under one path per court website:
 | `allowed-sites.ts`       | which sites a court's pages may come from (its display board / roster hosts)                             |
 | `cache-policy.ts`        | which answers Vercel's CDN may cache (stylesheets, scripts, images, fonts — never pages or data)         |
 | `upstream/`              | fetching from the court: plain `fetch`, then a repaired TLS connection, then headless Chrome (see below) |
-| `rewrite/`               | making the page work under the mirror: URL rewriting, the in-page script, PDFs                           |
+| `rewrite/`               | making the page work under the mirror: URL rewriting, the in-page script, PDFs, hiding menus and bots    |
 
 Only the court's own sites are served — never an arbitrary URL.
 

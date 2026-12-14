@@ -1,5 +1,6 @@
 import { isCourtUrl, MIRROR_PREFIX } from "../mirror-path.js";
 import { frameScript } from "./frame-script.js";
+import { trimPage } from "./trim.js";
 
 /** Absolute (and protocol-relative) URLs of the court's sites inside HTML / CSS → mirror paths. */
 export function rewriteAbsoluteUrls(text: string, courtId: number, sites: string[], pageUrl: URL): string {
@@ -24,6 +25,7 @@ export function rewriteHtml(html: string, courtId: number, sites: string[], page
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, "")
     .replace(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*>/gi, "");
   if (!isDocument) return out;
+  out = trimPage(out, pageUrl.host);
 
   const inject = `<script>${frameScript(courtId, sites)}</script>`;
   if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, (tag) => tag + inject);
