@@ -11,7 +11,7 @@ import { type CourtAttempt, courtCaseTypes, courtFirstSearch, courtSearchCase, c
 import { courtCaptcha } from "./court-visits.js";
 import { fetchCase } from "./ecourts-fetch.js";
 import { etaSeconds, readBudget } from "./queue/budget.js";
-import { enqueue, finish, positionOf, usageOf, withdraw } from "./queue/jobs.js";
+import { enqueue, positionOf, usageOf, withdraw } from "./queue/jobs.js";
 import { advance, type CaseFetcher } from "./queue/runner.js";
 import { siteCaseTypes, siteSearchCase } from "./site-search.js";
 import { ecourtsTypeFor } from "./type-names.js";
