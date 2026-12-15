@@ -1,5 +1,5 @@
 import { pruneResults } from "./case-cache.js";
-import { pruneVisits } from "./court-first.js";
+import { pruneVisits } from "./court-visits.js";
 import { cleanUpJobs } from "./queue/jobs.js";
 
 /**

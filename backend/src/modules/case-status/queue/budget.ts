@@ -49,6 +49,19 @@ export async function readBudget(): Promise<BudgetState> {
   return { tokens: pausedUntil ? 0 : Number(row?.tokens ?? 0), ...(pausedUntil ? { pausedUntil } : {}) };
 }
 
+/**
+ * How often a visitor waiting in line asks how their search is doing. Every check costs a few
+ * database queries, so 1,000 people checking every 2 s would be 500 requests a second for nothing:
+ * the front of the line checks often (it may be next), the back less. Always well under
+ * LIVE_SECONDS (jobs.ts), after which a search nobody asks about is dropped.
+ */
+export const POLL_SECONDS = { near: 2, far: 10 } as const;
+
+export function pollSeconds(position: number, eta: number): number {
+  if (position <= BUDGET.capacity) return POLL_SECONDS.near;
+  return Math.round(Math.min(POLL_SECONDS.far, Math.max(POLL_SECONDS.near, eta / 30)));
+}
+
 /** Seconds until the `position`-th search in line can go out (rough: for the waiting screen). */
 export function etaSeconds(position: number, budget: BudgetState): number {
   if (budget.pausedUntil) return (budget.pausedUntil.getTime() - Date.now()) / 1000;

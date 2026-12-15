@@ -3,8 +3,6 @@ import { getJson } from "@/lib/api-client";
 
 /** One request may run an eCourts search (CAPTCHA, search, case pages) before answering. */
 const SEARCH_TIMEOUT_MS = 90_000;
-/** How often a search waiting in line asks how it is doing. The backend drops it if we stop. */
-const POLL_MS = 2000;
 
 export interface CaseQuery {
   benchId: number;
@@ -33,6 +31,8 @@ export interface SearchAsk {
 
 export type CaseAnswer = Extract<CaseSearchResponse, { status: "done" }>;
 export type QueuePlace = Extract<CaseSearchResponse, { status: "queued" }>;
+/** The court's site needs its CAPTCHA typed for this search: shown in the form, then searched again. */
+export type CodeAsked = Extract<CaseSearchResponse, { status: "captcha" }>;
 
 /** The case as one string, for comparing and for effect dependencies. */
 export const queryKeyOf = (q: CaseQuery) => `${q.benchId}/${q.caseType}/${q.caseNumber}/${q.year}`;
@@ -64,13 +64,14 @@ export const caseStatusApi = {
       `/api/case-status/benches/${benchId}/case-types?v=${CASE_TYPES_VERSION}${fresh ? `&retry=${Date.now()}` : ""}`,
     ),
 
-  /** A new CAPTCHA from the court's site, for one search. */
+  /** A new CAPTCHA from the court's site, for one search (the "new code" button, or after a code expired or was wrong). */
   courtCaptcha: (benchId: number) =>
     getJson<CourtCaptcha>(`/api/case-status/benches/${benchId}/court-captcha`, SEARCH_TIMEOUT_MS),
 
   /**
    * Searches a case and, if it has to wait its turn for eCourts, keeps asking until it is done,
-   * reporting its place in line. Rejects with the API's error (404, 429, 502) or on cancel.
+   * reporting its place in line. Or, on a court site with a CAPTCHA, the CAPTCHA to type first.
+   * Rejects with the API's error (404, 429, 502) or on cancel.
    */
   async search(
     query: CaseQuery,
@@ -81,7 +82,7 @@ export const caseStatusApi = {
       signal,
       onQueued,
     }: SearchAsk & { signal: AbortSignal; onQueued: (place: QueuePlace) => void },
-  ): Promise<CaseAnswer> {
+  ): Promise<CaseAnswer | CodeAsked> {
     const params = new URLSearchParams({
       ...query,
       benchId: String(query.benchId),
@@ -93,7 +94,8 @@ export const caseStatusApi = {
     let answer = await getJson<CaseSearchResponse>(`/api/case-status/search?${params}`, SEARCH_TIMEOUT_MS, signal);
     while (answer.status === "queued") {
       onQueued(answer);
-      await pause(POLL_MS, signal);
+      // An older backend sends no pollSeconds: every 2 s, as before.
+      await pause((answer.pollSeconds ?? 2) * 1000, signal);
       answer = await getJson<CaseSearchResponse>(
         `/api/case-status/search/jobs/${answer.jobId}`,
         SEARCH_TIMEOUT_MS,

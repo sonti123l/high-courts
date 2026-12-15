@@ -97,6 +97,11 @@ export async function claimNext(): Promise<CaseStatusJobRow | undefined> {
   return job;
 }
 
+/** Takes a search out of line as if it never joined (it does not count toward the visitor's limit). */
+export async function withdraw(id: string): Promise<void> {
+  await db.delete(caseStatusJobs).where(eq(caseStatusJobs.id, id));
+}
+
 export async function finish(id: string, error?: { status: number; message: string }): Promise<void> {
   await db
     .update(caseStatusJobs)

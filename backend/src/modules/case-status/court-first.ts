@@ -1,20 +1,14 @@
-import type { BenchCaseTypes, CaseSearchResponse, CaseType, CourtCaptcha } from "@highcourts/shared";
-import { eq, lt } from "drizzle-orm";
-import { db } from "../../db/client.js";
-import { type BenchRow, type CaseStatusResultRow, courtVisits } from "../../db/schema/index.js";
+import type { BenchCaseTypes, CaseSearchResponse, CaseType } from "@highcourts/shared";
+import type { BenchRow, CaseStatusResultRow } from "../../db/schema/index.js";
 import { HttpError } from "../../shared/http/http-error.js";
 import { courtCaseStatusUrl } from "../courts/courts.service.js";
-import {
-  CaptchaRejected,
-  type CaseQuery,
-  type CourtBenchRef,
-  type CourtSearch,
-  courtSearchAt,
-} from "../official-sites/index.js";
+import { CaptchaRejected, type CaseQuery, type CourtSearch, courtSearchAt } from "../official-sites/index.js";
 import type { VisitState } from "../official-sites/visit.js";
 import { answerFrom, NOT_FOUND, staleOr } from "./answers.js";
 import { isUsable, readResult, saveOutcome } from "./case-cache.js";
 import { keyOf } from "./case-key.js";
+import { CourtBusy, takeCourtTurn } from "./court-pace.js";
+import { benchRef, courtCaptcha, messageOf, siteDown, takeVisit } from "./court-visits.js";
 import { siteKey, siteSearches } from "./site-search.js";
 
 /**
@@ -26,14 +20,8 @@ import { siteKey, siteSearches } from "./site-search.js";
  * that is not on eCourts (the Supreme Court) is searched the same way, with nothing after it.
  */
 
-/** How long a CAPTCHA stays usable; older visits are deleted. */
-const VISIT_MS = 10 * 60_000;
 /** The court's case types are read again after this long. */
 const TYPES_MS = 60 * 60_000;
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const siteDown = (error: unknown) => new HttpError(502, `The court's website did not answer: ${messageOf(error)}`);
-const benchRef = (row: BenchRow): CourtBenchRef => ({ id: row.id, name: row.name });
 
 /** The court's own search for a bench, if its court has one that serves the bench. */
 export async function courtSearchOf(row: BenchRow): Promise<CourtSearch | undefined> {
@@ -73,40 +61,17 @@ export async function courtCaseTypes(
 export const courtTypeName = (benchId: number, code: string) =>
   typesCache.get(benchId)?.types.find((t) => t.code === code)?.name;
 
-/** Deletes visits whose CAPTCHA can no longer be used. */
-export const pruneVisits = () =>
-  db.delete(courtVisits).where(lt(courtVisits.createdAt, new Date(Date.now() - VISIT_MS)));
-
-export async function courtCaptcha(row: BenchRow, search: CourtSearch): Promise<CourtCaptcha> {
-  if (!search.start) throw new HttpError(404, "This court's search has no CAPTCHA.");
-  let start: Awaited<ReturnType<NonNullable<CourtSearch["start"]>>>;
-  try {
-    start = await search.start(benchRef(row));
-  } catch (error) {
-    throw siteDown(error);
-  }
-  await pruneVisits();
-  const [visit] = await db
-    .insert(courtVisits)
-    .values({ benchId: row.id, state: start.state })
-    .returning({ id: courtVisits.id });
-  return { visitId: visit.id, image: start.image };
-}
-
-/** A visit is used once: the court draws a new CAPTCHA after each search. */
-async function takeVisit(id: string, benchId: number): Promise<VisitState | undefined> {
-  const [row] = await db.delete(courtVisits).where(eq(courtVisits.id, id)).returning();
-  if (!row || row.benchId !== benchId || Date.now() - row.createdAt.getTime() > VISIT_MS) return undefined;
-  return row.state;
-}
-
 export interface CourtAttempt {
   visitId?: string;
   captcha?: string;
   refresh: boolean;
 }
 
-/** 428: no CAPTCHA typed yet · 410: the CAPTCHA expired · 422: typed wrong · 502: site down (try eCourts). */
+/**
+ * No CAPTCHA typed yet: the answer is the CAPTCHA to type (status "captcha"), fetched only now that
+ * no saved answer will do. 410: the CAPTCHA expired · 422: typed wrong · 429: the court is busy
+ * (CourtBusy, court-pace.ts) · 502: site down. eCourts is tried after 429 and 502 (courtFirstSearch).
+ */
 export async function courtSearchCase(
   row: BenchRow,
   search: CourtSearch,
@@ -117,10 +82,13 @@ export async function courtSearchCase(
   const stored = await readResult(keyOf(k));
   if (stored && isUsable(stored, attempt.refresh)) return answerFrom(stored, "cache");
   // Without a CAPTCHA, visitors asking for the same case at once share one search.
-  if (!search.start) return siteSearches(keyOf(k), () => askCourt(row, search, query, stored));
-  if (!attempt.visitId || !attempt.captcha) {
-    throw new HttpError(428, "Type the code shown in the form, then search.");
+  if (!search.start) {
+    return siteSearches(keyOf(k), async () => {
+      await takeCourtTurn(row.highCourtId);
+      return askCourt(row, search, query, stored);
+    });
   }
+  if (!attempt.visitId || !attempt.captcha) return { status: "captcha", captcha: await courtCaptcha(row, search) };
   const state = await takeVisit(attempt.visitId, row.id);
   if (!state) throw new HttpError(410, "That code has expired. Type the new one and search again.");
   return askCourt(row, search, query, stored, { state, answer: attempt.captcha });
@@ -153,13 +121,22 @@ async function askCourt(
   return { status: "done", result, fetchedAt: new Date().toISOString(), source: "court-site", origin: "court-site" };
 }
 
-/** Why eCourts is searched after the court's site: it had no such case, or it did not answer. */
-export type FallbackReason = "not-found" | "site-down";
+/** Why eCourts is searched after the court's site: it had no such case, did not answer, or is busy. */
+export type FallbackReason = "not-found" | "site-down" | "busy";
+
+const reasonOf = (error: HttpError): FallbackReason | undefined =>
+  error instanceof CourtBusy
+    ? "busy"
+    : error.status === 404
+      ? "not-found"
+      : error.status === 502
+        ? "site-down"
+        : undefined;
 
 /**
- * The court's own search first. When it has no such case (404) or the site does not answer (502),
- * eCourts is searched instead: `fallback` names the case type for that. A CAPTCHA to type (428),
- * expired (410) or typed wrong (422) goes back to the visitor. `ecourtsTypes`: eCourts' types,
+ * The court's own search first. When it has no such case (404), the site does not answer (502) or
+ * has had all the visits it may have for now (CourtBusy), eCourts is searched instead: `fallback`
+ * names the case type for that. A CAPTCHA to type, expired (410) or typed wrong (422) goes back to the visitor. `ecourtsTypes`: eCourts' types,
  * for a court whose search takes eCourts' names (see courtCaseTypes).
  */
 export async function courtFirstSearch(
@@ -173,11 +150,12 @@ export async function courtFirstSearch(
     const asked = search.start ? attempt : { refresh: attempt.refresh };
     return { answer: await courtSearchCase(row, search, query, asked) };
   } catch (error) {
-    if (!(error instanceof HttpError) || (error.status !== 404 && error.status !== 502)) throw error;
+    const reason = error instanceof HttpError ? reasonOf(error) : undefined;
+    if (!reason) throw error;
     // The types are kept per server instance: this one may not have read them yet.
     if (!courtTypeName(row.id, query.caseType)) await courtCaseTypes(row, search, ecourtsTypes);
     const name = courtTypeName(row.id, query.caseType);
     if (!name) throw error;
-    return { fallback: name, reason: error.status === 404 ? "not-found" : "site-down" };
+    return { fallback: name, reason };
   }
 }

@@ -22,7 +22,7 @@ interface Props {
 
 /** The "Case status" tab of a court: search eCourts (or the court's own site) by case number, then read the case. */
 export function CaseStatusTab({ court, query, onQuery }: Props) {
-  const { state, search, cancel } = useCaseSearch(court);
+  const { state, codeAsk, search, cancel } = useCaseSearch(court);
   const recent = useRecentSearches(court.id);
   const shown = state.status === "idle" ? query : state.query;
   const types = useCaseTypes(shown?.benchId ?? court.benches[0].id).state;
@@ -64,7 +64,7 @@ export function CaseStatusTab({ court, query, onQuery }: Props) {
     // the case's section bar (and an open order, on wide screens) stays pinned.
     <div className="-mx-3 -mb-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 sm:-mx-4 sm:-mb-4 sm:px-4 sm:pb-4">
       <div className="mb-3 shrink-0">
-        <CaseSearchForm court={court} query={query} searching={searching} onSearch={runSearch} />
+        <CaseSearchForm court={court} query={query} searching={searching} codeAsk={codeAsk} onSearch={runSearch} />
         <RecentSearches items={recent.items} current={shown} onPick={runSearch} onRemove={recent.remove} />
       </div>
       <div className="flex min-h-[18rem] flex-1 flex-col">

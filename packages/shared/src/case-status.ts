@@ -105,4 +105,14 @@ export type CaseSearchResponse =
       /** 0 = being searched now; 1 = next… */
       position: number;
       etaSeconds: number;
+      /** When to ask again: soon near the front of the line, less often further back. */
+      pollSeconds: number;
+    }
+  | {
+      /**
+       * The court's own site needs a CAPTCHA for this search and no saved answer will do: type it,
+       * then search again with its visitId. Loaded only now, so opening the form costs the court nothing.
+       */
+      status: "captcha";
+      captcha: CourtCaptcha;
     };

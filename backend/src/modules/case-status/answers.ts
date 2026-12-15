@@ -3,7 +3,7 @@ import type { CaseStatusJobRow, CaseStatusResultRow } from "../../db/schema/inde
 import { HttpError } from "../../shared/http/http-error.js";
 import { publicMessage } from "../../shared/http/public-message.js";
 import { readResult } from "./case-cache.js";
-import { etaSeconds, readBudget } from "./queue/budget.js";
+import { etaSeconds, pollSeconds, readBudget } from "./queue/budget.js";
 import { positionOf } from "./queue/jobs.js";
 
 type Done = Extract<CaseSearchResponse, { status: "done" }>;
@@ -31,11 +31,12 @@ export function limitedError(pausedUntil: Date | undefined): HttpError {
 
 /** The API's answer for a job as it now stands. */
 export async function answerForJob(job: CaseStatusJobRow): Promise<CaseSearchResponse> {
-  if (job.status === "running") return { status: "queued", jobId: job.id, position: 0, etaSeconds: 5 };
+  if (job.status === "running") return { status: "queued", jobId: job.id, position: 0, etaSeconds: 5, pollSeconds: 2 };
   if (job.status === "waiting") {
     const [position, budget] = await Promise.all([positionOf(job), readBudget()]);
     if (budget.pausedUntil) return staleOr(await readResult(job.key), limitedError(budget.pausedUntil));
-    return { status: "queued", jobId: job.id, position, etaSeconds: etaSeconds(position, budget) };
+    const eta = etaSeconds(position, budget);
+    return { status: "queued", jobId: job.id, position, etaSeconds: eta, pollSeconds: pollSeconds(position, eta) };
   }
   const row = await readResult(job.key);
   if (job.status === "done") {

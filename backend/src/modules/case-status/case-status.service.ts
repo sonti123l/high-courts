@@ -7,17 +7,11 @@ import { answerForJob, answerFrom, limitedError, NOT_FOUND, staleOr } from "./an
 import { isUsable, readResult } from "./case-cache.js";
 import { type CaseKey, keyOf } from "./case-key.js";
 import { fetchCaseTypes } from "./case-types.js";
-import {
-  type CourtAttempt,
-  courtCaptcha,
-  courtCaseTypes,
-  courtFirstSearch,
-  courtSearchCase,
-  courtSearchOf,
-} from "./court-first.js";
+import { type CourtAttempt, courtCaseTypes, courtFirstSearch, courtSearchCase, courtSearchOf } from "./court-first.js";
+import { courtCaptcha } from "./court-visits.js";
 import { fetchCase } from "./ecourts-fetch.js";
-import { readBudget } from "./queue/budget.js";
-import { enqueue, finish, usageOf } from "./queue/jobs.js";
+import { etaSeconds, readBudget } from "./queue/budget.js";
+import { enqueue, finish, positionOf, usageOf, withdraw } from "./queue/jobs.js";
 import { advance, type CaseFetcher } from "./queue/runner.js";
 import { siteCaseTypes, siteSearchCase } from "./site-search.js";
 import { ecourtsTypeFor } from "./type-names.js";
@@ -32,6 +26,8 @@ import { ecourtsTypeFor } from "./type-names.js";
 /** Searches one visitor may have waiting at once, and send to eCourts per hour. */
 const VISITOR_ACTIVE = 3;
 const VISITOR_PER_HOUR = 30;
+/** Longest line: about an hour at 3 a minute. Later visitors are told when to come back. */
+const MAX_WAITING = 200;
 const BENCH_CACHE_MS = 5 * 60_000;
 
 const benchCache = new Map<number, { row: BenchRow; until: number }>();
@@ -157,6 +153,14 @@ export async function searchCase(
   if (job.client === client && (await usageOf(client)).active > VISITOR_ACTIVE) {
     await finish(job.id, { status: 429, message: "Too many searches at once." });
     return staleOr(stored, new HttpError(429, "Please wait for your other searches to finish first.", 10));
+  }
+  // A new search (not one joined) far back in line: checked after joining, as the place is then fixed.
+  const place = job.client === client && job.status === "waiting" ? await positionOf(job) : 0;
+  if (place > MAX_WAITING) {
+    const wait = etaSeconds(place, budget);
+    await withdraw(job.id);
+    const message = `Case search is very busy right now. Please try again in about ${Math.ceil(wait / 60)} minutes.`;
+    return staleOr(stored, new HttpError(429, message, wait));
   }
   const now = await advance(job.id, fetcher);
   if (!now) throw new HttpError(502, "The search was lost. Please try again.");
