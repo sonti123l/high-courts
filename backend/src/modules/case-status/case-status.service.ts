@@ -17,7 +17,7 @@ import {
 } from "./court-first.js";
 import { fetchCase } from "./ecourts-fetch.js";
 import { readBudget } from "./queue/budget.js";
-import { enqueue, finish, usageOf } from "./queue/jobs.js";
+import { enqueue, usageOf, withdraw } from "./queue/jobs.js";
 import { advance, type CaseFetcher } from "./queue/runner.js";
 import { siteCaseTypes, siteSearchCase } from "./site-search.js";
 import { ecourtsTypeFor } from "./type-names.js";
@@ -105,7 +105,6 @@ export async function caseKeyOf(query: CaseQuery): Promise<CaseKey> {
   return { ...(await benchCodes(benchId)), ...form };
 }
 
-/** A new search: the stored answer if it will do, else a place in line (and maybe the search itself). */
 /** How a search is asked: the court-site CAPTCHA, or eCourts after the court's site failed. */
 export interface SearchOptions extends Partial<Omit<CourtAttempt, "refresh">> {
   refresh: boolean;
@@ -115,6 +114,7 @@ export interface SearchOptions extends Partial<Omit<CourtAttempt, "refresh">> {
   typeName?: string;
 }
 
+/** A new search: the stored answer if it will do, else a place in line (and maybe the search itself). */
 export async function searchCase(
   asked: CaseQuery,
   { refresh, client, visitId, captcha, source, typeName: askedTypeName }: SearchOptions,
@@ -155,7 +155,7 @@ export async function searchCase(
   // Checked again now that the search is in: requests sent at the same moment all passed the
   // check above before any of them was saved.
   if (job.client === client && (await usageOf(client)).active > VISITOR_ACTIVE) {
-    await finish(job.id, { status: 429, message: "Too many searches at once." });
+    await withdraw(job.id);
     return staleOr(stored, new HttpError(429, "Please wait for your other searches to finish first.", 10));
   }
   const now = await advance(job.id, fetcher);

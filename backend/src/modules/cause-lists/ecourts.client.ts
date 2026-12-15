@@ -19,7 +19,12 @@ const ecourts = new CircuitBreaker({ failures: 5, openMs: 30_000 });
  * shorter for a bench whose court's site can answer instead, so its visitor is not kept waiting.
  */
 export const queryCauseLists = (bench: EcourtsBenchCodes, date: string, timeoutMs = QUERY_TIMEOUT_MS) =>
-  ecourts.run("eCourts", () => runQuery(bench, date, timeoutMs));
+  // A query cut short on purpose (its bench has a backup) timing out does not mean eCourts is down.
+  ecourts.run(
+    "eCourts",
+    () => runQuery(bench, date, timeoutMs),
+    () => timeoutMs >= QUERY_TIMEOUT_MS,
+  );
 
 async function runQuery(bench: EcourtsBenchCodes, date: string, timeoutMs: number) {
   const res = await fetch(`${ECOURTS_CASES}/highcourt_causelist_qry.php`, {

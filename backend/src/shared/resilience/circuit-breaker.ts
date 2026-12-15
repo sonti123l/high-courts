@@ -16,6 +16,9 @@ export interface BreakerOptions {
   now?: () => number;
 }
 
+/** A request the visitor cancelled says nothing about the site: it is not counted. */
+const cancelled = (error: unknown) => (error as { name?: string } | undefined)?.name === "AbortError";
+
 /**
  * Stops asking a site that is down. A site that does not answer holds every visitor for the whole
  * timeout (45 s), and the requests pile up on it. After a few failures in a row, further requests
@@ -32,8 +35,11 @@ export class CircuitBreaker {
     this.now = options.now ?? Date.now;
   }
 
-  /** Runs `work` for `key` (a host), or throws at once while that key is paused. */
-  async run<T>(key: string, work: () => Promise<T>): Promise<T> {
+  /**
+   * Runs `work` for `key` (a host), or throws at once while that key is paused. `counts` says whether
+   * a failure says the site is down (default: every failure but a cancelled request).
+   */
+  async run<T>(key: string, work: () => Promise<T>, counts: (error: unknown) => boolean = () => true): Promise<T> {
     const circuit = this.circuits.get(key);
     const tripped = circuit !== undefined && circuit.failures >= this.options.failures;
     if (tripped) {
@@ -47,7 +53,7 @@ export class CircuitBreaker {
       this.circuits.delete(key);
       return result;
     } catch (error) {
-      this.recordFailure(key);
+      if (!cancelled(error) && counts(error)) this.recordFailure(key);
       throw error;
     } finally {
       if (tripped) circuit.probing = false;

@@ -24,16 +24,22 @@ async function runOne(fetcher: CaseFetcher): Promise<boolean> {
     outcome = { kind: "failed", message: error instanceof Error ? error.message : String(error) };
   }
   console.info(`case-status ${job.key}: ${outcome.kind} in ${Date.now() - started} ms`);
-  if (outcome.kind === "limited") await pauseSearches();
-  await saveOutcome(job, outcome);
-  await finish(
-    job.id,
+  let error =
     outcome.kind === "limited"
       ? { status: 429, message: "Too many searches are running right now." }
       : outcome.kind === "failed"
         ? { status: 502, message: outcome.message }
-        : undefined,
-  );
+        : undefined;
+  try {
+    if (outcome.kind === "limited") await pauseSearches();
+    await saveOutcome(job, outcome);
+  } catch (saveError) {
+    // The job must still finish: left "running", everyone waiting on it would wait until it counts as stuck.
+    console.error(`case-status ${job.key}: could not save the answer:`, saveError);
+    error ??= { status: 502, message: "The search finished but its answer could not be saved. Please try again." };
+  } finally {
+    await finish(job.id, error);
+  }
   return true;
 }
 

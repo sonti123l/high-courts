@@ -49,7 +49,7 @@ visit has ended, the case is searched again through the line, then the PDF fetch
 
 ## Watching it
 
-`GET /api/case-status/queue` shows the budget, the line, and the last hour's searches
+`GET /api/case-status/queue` (with `Authorization: Bearer <ADMIN_API_KEY>`) shows the budget, the line, and the last hour's searches
 (done, refused by eCourts, failed). Each search also logs `case-status <key>: <outcome> in <ms>`.
 
 ## Tuning

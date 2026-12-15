@@ -109,6 +109,23 @@ export async function finish(id: string, error?: { status: number; message: stri
     .where(eq(caseStatusJobs.id, id));
 }
 
+/**
+ * Takes back a search just put in line, unless another visitor has joined it since (joining moves
+ * last_seen_at past created_at): their search must not fail for this visitor's limit.
+ */
+export async function withdraw(id: string): Promise<void> {
+  await db
+    .update(caseStatusJobs)
+    .set({ status: "failed", errorStatus: 429, errorMessage: "Too many searches at once.", finishedAt: sql`now()` })
+    .where(
+      and(
+        eq(caseStatusJobs.id, id),
+        eq(caseStatusJobs.status, "waiting"),
+        sql`${caseStatusJobs.lastSeenAt} = ${caseStatusJobs.createdAt}`,
+      ),
+    );
+}
+
 /** Searches by this visitor in the last hour that went to eCourts, and those still waiting. */
 export async function usageOf(client: string): Promise<{ lastHour: number; active: number }> {
   const [row] = await db
@@ -141,7 +158,12 @@ const failStuckJobs = () =>
 export async function cleanUpJobs(): Promise<void> {
   await db
     .update(caseStatusJobs)
-    .set({ status: "failed", errorStatus: 410, errorMessage: "Nobody was waiting for this search." })
+    .set({
+      status: "failed",
+      errorStatus: 410,
+      errorMessage: "Nobody was waiting for this search.",
+      finishedAt: sql`now()`,
+    })
     .where(
       and(
         eq(caseStatusJobs.status, "waiting"),
