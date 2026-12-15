@@ -1,7 +1,7 @@
-import type { CaseSearchResult, Court } from "@highcourts/shared";
+import type { CaseSearchResult, Court, CourtCaptcha } from "@highcourts/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
-import { type CaseAnswer, type CaseQuery, caseStatusApi, type QueuePlace, type SearchAsk, sameQuery } from "../api";
+import { type CaseQuery, caseStatusApi, type QueuePlace, type SearchAsk, sameQuery } from "../api";
 import { onEcourts } from "../lib/case-source";
 import { caseTypeName } from "./useCaseTypes";
 
@@ -30,11 +30,17 @@ export type SearchState =
   | { status: "limited"; query: CaseQuery; message: string; retryAt: number };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const TYPE_CODE = "The court's website asks for the code in the picture. Type it in the form and search again.";
+/** 410: the code expired · 422: typed wrong · 428: none typed (a backend from before codes came with the answer). */
+const CODE_AGAIN = [410, 422, 428];
+
+/** The court site's CAPTCHA the form should show: this one, or (none given) a new one to fetch. */
+export type CodeAsk = { captcha?: CourtCaptcha };
 
 function failure(query: CaseQuery, error: unknown): SearchState {
   const message = messageOf(error);
   if (error instanceof ApiError && error.status === 404) return { status: "notFound", query, message };
-  if (error instanceof ApiError && [410, 422, 428].includes(error.status)) return { status: "captcha", query, message };
+  if (error instanceof ApiError && CODE_AGAIN.includes(error.status)) return { status: "captcha", query, message };
   if (error instanceof ApiError && error.status === 429) {
     return { status: "limited", query, message, retryAt: Date.now() + (error.retryAfterSeconds ?? 60) * 1000 };
   }
@@ -51,6 +57,8 @@ export function useCaseSearch(court: Court) {
   // The court's page is made anew for each court (key), so the first one is this one.
   const { current: searched } = useRef(court);
   const [state, setState] = useState<SearchState>({ status: "idle" });
+  // Set only when the court's site needs its code typed: opening the tab loads no CAPTCHA.
+  const [codeAsk, setCodeAsk] = useState<CodeAsk | undefined>(undefined);
   const running = useRef<AbortController | null>(null);
 
   /**
@@ -62,6 +70,7 @@ export function useCaseSearch(court: Court) {
       running.current?.abort(); // a new search replaces one still running
       const controller = new AbortController();
       running.current = controller;
+      setCodeAsk(undefined);
       setState((s) => ({ status: "loading", query, startedAt: Date.now(), previous: previousFor(s, query) }));
       try {
         const ask = (more: Partial<SearchAsk>) =>
@@ -71,7 +80,7 @@ export function useCaseSearch(court: Court) {
             signal: controller.signal,
             onQueued: (queue) => setState((s) => (s.status === "loading" ? { ...s, queue } : s)),
           });
-        let answer: CaseAnswer;
+        let answer: Awaited<ReturnType<typeof ask>>;
         try {
           answer = await ask({ court: code, ecourts });
         } catch (error) {
@@ -79,6 +88,16 @@ export function useCaseSearch(court: Court) {
           const typeName = onEcourts(searched, query.benchId) && caseTypeName(query.benchId, query.caseType);
           if (!code || !typeName || !(error instanceof ApiError) || error.status !== 502) throw error;
           answer = await ask({ ecourts: { typeName } });
+        }
+        if (answer.status === "captcha") {
+          setCodeAsk({ captcha: answer.captcha });
+          // A refresh keeps the case on screen while the code is typed.
+          setState((s) =>
+            s.status === "loading" && s.previous
+              ? { ...s.previous, refreshError: TYPE_CODE }
+              : { status: "captcha", query, message: TYPE_CODE },
+          );
+          return;
         }
         const reason = answer.stale?.reason;
         setState({
@@ -90,6 +109,7 @@ export function useCaseSearch(court: Court) {
         });
       } catch (error) {
         if (controller.signal.aborted) return;
+        if (error instanceof ApiError && CODE_AGAIN.includes(error.status)) setCodeAsk({});
         setState((s) => {
           // A failed refresh keeps the case on screen and says what went wrong.
           if (s.status === "loading" && s.previous) return { ...s.previous, refreshError: messageOf(error) };
@@ -109,5 +129,5 @@ export function useCaseSearch(court: Court) {
   // Leaving the court page stops the request.
   useEffect(() => () => running.current?.abort(), []);
 
-  return { state, search, cancel };
+  return { state, codeAsk, search, cancel };
 }

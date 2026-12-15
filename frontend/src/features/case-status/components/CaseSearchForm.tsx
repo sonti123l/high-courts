@@ -2,6 +2,7 @@ import type { Court } from "@highcourts/shared";
 import { Loader2, RotateCw, Search } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { type CaseQuery, queryKeyOf, type SearchAsk } from "../api";
+import type { CodeAsk } from "../hooks/useCaseSearch";
 import { useCaseTypes } from "../hooks/useCaseTypes";
 import { useCourtCaptcha } from "../hooks/useCourtCaptcha";
 import { onEcourts } from "../lib/case-source";
@@ -14,6 +15,8 @@ interface Props {
   /** The case in the URL: the form shows it (after a shared link, the back button, a recent chip). */
   query: CaseQuery | null;
   searching: boolean;
+  /** Set when the last search needs the court site's CAPTCHA typed (see useCourtCaptcha). */
+  codeAsk: CodeAsk | undefined;
   /** `ask`: the court site's CAPTCHA as typed, or eCourts when the court's site is not answering. */
   onSearch: (query: CaseQuery, ask?: Omit<SearchAsk, "refresh">) => void;
 }
@@ -22,15 +25,16 @@ const inputClass =
   "h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
 /** Bench (when the court has several), case type, number and year. */
-export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
+export function CaseSearchForm({ court, query, searching, codeAsk, onSearch }: Props) {
   const [benchId, setBenchId] = useState(query?.benchId ?? court.benches[0].id);
   const [caseType, setCaseType] = useState(query?.caseType ?? "");
   const [caseNumber, setCaseNumber] = useState(query?.caseNumber ?? "");
   const [year, setYear] = useState(query?.year ?? String(new Date().getFullYear()));
   const { state: types, retry } = useCaseTypes(benchId);
-  // Benches searched on the court's own site first: the visitor types its CAPTCHA.
+  // Benches searched on the court's own site first: the visitor types its CAPTCHA, shown only
+  // once a search needs it (no saved answer will do).
   const courtFirst = types.status === "ready" && types.captcha;
-  const captcha = useCourtCaptcha(benchId, courtFirst);
+  const captcha = useCourtCaptcha(benchId, codeAsk);
   const [code, setCode] = useState("");
   // A court that is not on eCourts cannot be searched without its code.
   const hasEcourts = onEcourts(court, benchId);
@@ -49,8 +53,9 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
     setYear(query.year);
   }, [queryKey]);
 
+  // A code shown must be typed; none shown: the search asks for one if it needs it.
   const codeReady =
-    !courtFirst ||
+    captcha.state.status === "off" ||
     (hasEcourts && captcha.state.status === "error") ||
     (captcha.state.status === "ready" && code !== "");
   const valid = caseType !== "" && /^\d{1,7}$/.test(caseNumber) && /^\d{4}$/.test(year) && codeReady;
@@ -63,8 +68,8 @@ export function CaseSearchForm({ court, query, searching, onSearch }: Props) {
     if (captcha.state.status === "ready") {
       onSearch(query, { court: { visitId: captcha.state.visitId, captcha: code } });
       setCode("");
-      captcha.next(); // the court draws a new CAPTCHA for every search
-    } else if (courtFirst && typeName) onSearch(query, { ecourts: { typeName } });
+      captcha.clear(); // each code is used once; the next search brings a new one if it needs it
+    } else if (courtFirst && captcha.state.status === "error" && typeName) onSearch(query, { ecourts: { typeName } });
     // The court's site was down when the types were read: these are eCourts' codes, for eCourts.
     else if (types.status === "ready" && types.courtSiteDown) onSearch(query, { ecourts: {} });
     else onSearch(query);
