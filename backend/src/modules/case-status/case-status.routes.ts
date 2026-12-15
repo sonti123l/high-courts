@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { clientOf } from "../../shared/http/client-id.js";
 import { limitDocuments, limitVisitor } from "../../shared/http/limit-visitor.js";
+import { requireAdmin } from "../../shared/http/require-admin.js";
 import { idParam, validate } from "../../shared/http/validate.js";
 import { caseTypesQuery, jobParam, orderPdfQuery, searchQuery } from "./case-status.schemas.js";
 import { getCaseTypes, getCourtCaptcha, pollSearch, searchCase } from "./case-status.service.js";
@@ -51,8 +52,8 @@ export const caseStatusRoutes = new Hono()
       "Cache-Control": "public, max-age=86400, s-maxage=2592000, immutable",
     });
   })
-  /** How the line looks right now: for watching load, not for the app. */
-  .get("/queue", async (c) => {
+  /** How the line looks right now: for watching load, not for the app (needs the admin key). */
+  .get("/queue", requireAdmin, async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await queueStatus());
   });

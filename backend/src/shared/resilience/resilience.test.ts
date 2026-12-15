@@ -49,6 +49,19 @@ test("circuit: pauses a failing key only, then lets one probe through", async ()
   assert.equal(await breaker.run("x", async () => "still open to requests"), "still open to requests");
 });
 
+test("circuit: cancelled requests and failures the caller excludes are not counted", async () => {
+  const breaker = new CircuitBreaker({ failures: 1, openMs: 1000, now: () => 0 });
+  const cancelled = async () => {
+    throw Object.assign(new Error("aborted"), { name: "AbortError" });
+  };
+  await assert.rejects(breaker.run("x", cancelled), /aborted/);
+  await assert.rejects(
+    breaker.run("x", down, () => false),
+    /timeout/,
+  );
+  assert.equal(await breaker.run("x", async () => "still open"), "still open");
+});
+
 test("window counter: limits each key and starts again in the next window", () => {
   let now = 0;
   const counter = new WindowCounter(2, 10_000, () => now);

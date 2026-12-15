@@ -1,0 +1,5 @@
+# Biome and CI expect LF: keep it on Windows checkouts too (core.autocrlf would add CR).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
